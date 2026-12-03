@@ -1,5 +1,5 @@
 diff --git a/codex-rs/codex-api/src/common.rs b/codex-rs/codex-api/src/common.rs
-index f0967efebd..0760ad6b89 100644
+index f0967efebd8cae366667156ac4e85ba89f60a5cc..0760ad6b89dc488958ec42f8f23285ba4493b78f 100644
 --- a/codex-rs/codex-api/src/common.rs
 +++ b/codex-rs/codex-api/src/common.rs
 @@ -208,6 +208,10 @@ pub enum ResponseEvent {
@@ -14,10 +14,10 @@ index f0967efebd..0760ad6b89 100644
      ModelVerifications(Vec<ModelVerification>),
      /// Emitted when the server includes moderation metadata for first-party turn presentation.
 diff --git a/codex-rs/codex-api/src/endpoint/responses_websocket.rs b/codex-rs/codex-api/src/endpoint/responses_websocket.rs
-index 4ba33be0d2..c5a3b78dcb 100644
+index ddad0dc1bfad433bd9e95d2bd488a1b21496a272..bc6093fa3144f305f9f027ff931015480849a9ec 100644
 --- a/codex-rs/codex-api/src/endpoint/responses_websocket.rs
 +++ b/codex-rs/codex-api/src/endpoint/responses_websocket.rs
-@@ -1320,6 +1320,7 @@ async fn run_websocket_response_stream(
+@@ -1517,6 +1517,7 @@ async fn run_websocket_response_stream(
                      continue;
                  }
                  let model = event.response_model();
@@ -25,7 +25,7 @@ index 4ba33be0d2..c5a3b78dcb 100644
                  // Preserve terminal usage before any accompanying notification can block.
                  let event = match process_responses_event(event) {
                      Ok(Some(event @ ResponseEvent::Completed { .. })) => {
-@@ -1336,6 +1337,11 @@ async fn run_websocket_response_stream(
+@@ -1533,6 +1534,11 @@ async fn run_websocket_response_stream(
                          .await;
                      last_server_model = Some(model);
                  }
@@ -38,7 +38,7 @@ index 4ba33be0d2..c5a3b78dcb 100644
                      let _ = tx_event.send(Ok(metadata_event)).await;
                  }
 diff --git a/codex-rs/codex-api/src/sse/responses.rs b/codex-rs/codex-api/src/sse/responses.rs
-index 5cf63ecd7d..a03e680ab4 100644
+index 5cf63ecd7ddec858b9e6038eefbd040832a98be5..a03e680ab43a36ba5690426e5d88b3a2aa23341f 100644
 --- a/codex-rs/codex-api/src/sse/responses.rs
 +++ b/codex-rs/codex-api/src/sse/responses.rs
 @@ -213,6 +213,22 @@ impl ResponsesStreamEvent {
@@ -109,11 +109,11 @@ index 5cf63ecd7d..a03e680ab4 100644
                  response_id,
                  token_usage: None,
 diff --git a/codex-rs/core/src/guardian/response_resampling.rs b/codex-rs/core/src/guardian/response_resampling.rs
-index 3750c82674..159da0e4be 100644
+index 5be6d76aa0329c40791dcb8022c89fb72f52a14a..9ac4f7492214e9247132e1483e1d79a6d66915f2 100644
 --- a/codex-rs/core/src/guardian/response_resampling.rs
 +++ b/codex-rs/core/src/guardian/response_resampling.rs
-@@ -98,6 +98,7 @@ impl ResponseResampling {
-             ResponseEvent::Created { .. }
+@@ -84,6 +84,7 @@ impl ResponseResampling {
+             | ResponseEvent::Completed { .. }
              | ResponseEvent::SafetyBuffering(_)
              | ResponseEvent::ServerModel(_)
 +            | ResponseEvent::ResponseBodyModel(_)
@@ -121,10 +121,10 @@ index 3750c82674..159da0e4be 100644
              | ResponseEvent::TurnModerationMetadata(_)
              | ResponseEvent::GuardianAssessment(_)
 diff --git a/codex-rs/core/src/session/mod.rs b/codex-rs/core/src/session/mod.rs
-index 3643b8a11c..bd85d2d4aa 100644
+index f234db70bca04f68a91fc6f79c3e14954b6270fa..6e5b4c37148cbfd86936689d438bfe4741ab7905 100644
 --- a/codex-rs/core/src/session/mod.rs
 +++ b/codex-rs/core/src/session/mod.rs
-@@ -4968,6 +4968,34 @@ impl Session {
+@@ -4927,6 +4927,34 @@ impl Session {
          true
      }
  
@@ -160,10 +160,10 @@ index 3643b8a11c..bd85d2d4aa 100644
          self: &Arc<Self>,
          turn_context: &Arc<TurnContext>,
 diff --git a/codex-rs/core/src/session/turn.rs b/codex-rs/core/src/session/turn.rs
-index df1237a717..e9b3867494 100644
+index 0ef547efc194a095b7a08963570b593c611350dc..b7de42b0c452f23da7a717e3876af3bf076818c8 100644
 --- a/codex-rs/core/src/session/turn.rs
 +++ b/codex-rs/core/src/session/turn.rs
-@@ -3631,6 +3631,19 @@ async fn try_run_sampling_request(
+@@ -3702,6 +3702,19 @@ async fn try_run_sampling_request(
                          .store(true, Ordering::Relaxed);
                  }
              }
@@ -184,7 +184,7 @@ index df1237a717..e9b3867494 100644
                  if !turn_context
                      .model_verification_emitted
 diff --git a/codex-rs/core/src/turn_timing.rs b/codex-rs/core/src/turn_timing.rs
-index 12b3a4c1ce..cf979f69bc 100644
+index 12b3a4c1ce526b548dbc7ae05dbdafd62414581c..cf979f69bc773b9e6235796b2f84bbb92238ba05 100644
 --- a/codex-rs/core/src/turn_timing.rs
 +++ b/codex-rs/core/src/turn_timing.rs
 @@ -536,6 +536,7 @@ fn response_event_records_turn_ttft(event: &ResponseEvent) -> bool {
@@ -196,7 +196,7 @@ index 12b3a4c1ce..cf979f69bc 100644
          | ResponseEvent::TurnModerationMetadata(_)
          | ResponseEvent::GuardianAssessment(_)
 diff --git a/codex-rs/core/tests/suite/safety_check_downgrade.rs b/codex-rs/core/tests/suite/safety_check_downgrade.rs
-index 30485660d3..a4e9ff4bbc 100644
+index 30485660d34b5910626fee714af7fed16fc5f480..a4e9ff4bbc9deee697c2925506eba0252512b768 100644
 --- a/codex-rs/core/tests/suite/safety_check_downgrade.rs
 +++ b/codex-rs/core/tests/suite/safety_check_downgrade.rs
 @@ -284,6 +284,104 @@ async fn openai_model_header_mismatch_only_emits_one_warning_per_turn() -> Resul
@@ -305,7 +305,7 @@ index 30485660d3..a4e9ff4bbc 100644
  async fn openai_model_header_casing_only_mismatch_does_not_warn() -> Result<()> {
      skip_if_no_network!(Ok(()));
 diff --git a/codex-rs/otel/src/events/session_telemetry.rs b/codex-rs/otel/src/events/session_telemetry.rs
-index 14ad832dc6..278bd48fea 100644
+index 14ad832dc6823deee4b5585c1c1dc369dbf69d70..278bd48feab673904f80279c6850ce59018b6686 100644
 --- a/codex-rs/otel/src/events/session_telemetry.rs
 +++ b/codex-rs/otel/src/events/session_telemetry.rs
 @@ -1478,6 +1478,7 @@ impl SessionTelemetry {

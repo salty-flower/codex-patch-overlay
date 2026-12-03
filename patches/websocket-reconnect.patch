@@ -1,40 +1,249 @@
 diff --git a/codex-rs/codex-api/src/endpoint/responses_websocket.rs b/codex-rs/codex-api/src/endpoint/responses_websocket.rs
-index af2786b659..4ba33be0d2 100644
+index b12a3387caecad9b2421ef69e863809d79877179..081208ff136cb0289d1bdfb1716b25271a6f37f0 100644
 --- a/codex-rs/codex-api/src/endpoint/responses_websocket.rs
 +++ b/codex-rs/codex-api/src/endpoint/responses_websocket.rs
-@@ -36,7 +36,10 @@ use serde_json::map::Map as JsonMap;
- use std::future::Future;
+@@ -39,10 +39,13 @@ use std::future::Future;
+ use std::future::poll_fn;
  use std::sync::Arc;
  use std::sync::OnceLock;
 +use std::sync::atomic::AtomicU64;
 +use std::sync::atomic::Ordering;
+ use std::task::Context;
+ use std::task::Poll;
+ use std::task::ready;
  use std::time::Duration;
 +use std::time::SystemTime;
  use tokio::sync::Mutex;
  use tokio::sync::mpsc;
  use tokio::sync::oneshot;
-@@ -81,6 +84,10 @@ enum WsCommand {
-         request: WsRequestText,
-         tx_result: oneshot::Sender<Result<(), WsError>>,
-     },
+@@ -82,10 +85,16 @@ struct WsRequestText {
+     private: bool,
+ }
+ 
+-struct WsCommand {
+-    deadline: Instant,
+-    request: WsRequestText,
+-    tx_result: oneshot::Sender<WsSendOutcome>,
++enum WsCommand {
++    Send {
++        deadline: Instant,
++        request: WsRequestText,
++        tx_result: oneshot::Sender<WsSendOutcome>,
++    },
 +    Probe {
 +        deadline: Instant,
 +        tx_result: oneshot::Sender<Result<(), String>>,
 +    },
  }
  
- /// Send large Responses turns as one text message with backpressure between frames.
-@@ -113,74 +120,236 @@ async fn send_message(
-     Ok(())
+ enum WsSendOutcome {
+@@ -150,18 +159,44 @@ struct WsPump<S> {
+     messages: mpsc::UnboundedSender<Result<Message, WsError>>,
+     read_budget: Option<usize>,
+     queued_pongs: usize,
++    liveness: WsLivenessConfig,
++    wall_clock: Box<dyn Fn() -> SystemTime + Send>,
++    last_clock_sample: (Instant, SystemTime),
++    next_heartbeat: Instant,
++    pending_probe: Option<PendingProbe>,
  }
  
-+enum WsPumpEvent {
-+    Command(Option<WsCommand>),
-+    Message(Option<Result<Message, WsError>>),
-+    ProbeTimeout,
-+    ClockTick,
+ impl<S> WsPump<S>
+ where
+     S: Stream<Item = Result<Message, WsError>> + Sink<Message, Error = WsError> + Unpin,
+ {
++    #[cfg(test)]
+     fn new(socket: S, messages: mpsc::UnboundedSender<Result<Message, WsError>>) -> Self {
++        Self::with_liveness(
++            socket,
++            messages,
++            WsLivenessConfig::default(),
++            SystemTime::now,
++        )
++    }
++
++    fn with_liveness(
++        socket: S,
++        messages: mpsc::UnboundedSender<Result<Message, WsError>>,
++        liveness: WsLivenessConfig,
++        wall_clock: impl Fn() -> SystemTime + Send + 'static,
++    ) -> Self {
++        let now = (Instant::now(), wall_clock());
+         Self {
+             socket,
+             messages,
+             read_budget: None,
+             queued_pongs: 0,
++            liveness,
++            wall_clock: Box::new(wall_clock),
++            last_clock_sample: now,
++            next_heartbeat: now.0 + liveness.heartbeat_interval,
++            pending_probe: None,
+         }
+     }
+ 
+@@ -207,7 +242,18 @@ where
+                         Poll::Pending | Poll::Ready(Err(_)) => self.queued_pongs += 1,
+                     }
+                 }
+-                Message::Pong(_) => {}
++                Message::Pong(payload) => {
++                    let now = self.observe_clock();
++                    if self.pending_probe.as_ref().is_some_and(|probe| {
++                        now < probe.deadline && probe.payload.as_slice() == payload.as_ref()
++                    }) && let Some(probe) = self.pending_probe.take()
++                    {
++                        for waiter in probe.waiters {
++                            let _ = waiter.send(Ok(()));
++                        }
++                        self.next_heartbeat = now + self.liveness.heartbeat_interval;
++                    }
++                }
+                 Message::Text(_) | Message::Binary(_) | Message::Close(_) | Message::Frame(_) => {
+                     let closed = matches!(message, Message::Close(_));
+                     if self.messages.send(Ok(message)).is_err() || closed {
+@@ -294,37 +340,155 @@ where
+         WsSendOutcome::Flushed
+     }
+ 
++    fn observe_clock(&mut self) -> Instant {
++        let now = (Instant::now(), (self.wall_clock)());
++        if sample_clock(&mut self.last_clock_sample, now, self.liveness.resume_gap) {
++            invalidate_pending_probe(&mut self.pending_probe);
++            self.next_heartbeat = now.0;
++        }
++        now.0
++    }
++
+     async fn run(mut self, mut commands: mpsc::Receiver<WsCommand>) {
++        let mut clock_check = tokio::time::interval_at(
++            Instant::now() + self.liveness.clock_check_interval,
++            self.liveness.clock_check_interval,
++        );
++        clock_check.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+         loop {
+-            let command = self.drive(|_, cx| commands.poll_recv(cx).map(Ok)).await;
+-            let WsCommand {
+-                request,
+-                deadline,
+-                tx_result,
+-            } = match command {
+-                Ok(Some(command)) => command,
+-                Ok(None) | Err(WsError::ConnectionClosed) => break,
++            let now = self.observe_clock();
++            if let Some(probe) = self.pending_probe.as_ref() {
++                if probe.deadline <= now {
++                    let probe = self.pending_probe.take().expect("probe is pending");
++                    for waiter in probe.waiters {
++                        let _ = waiter.send(Err(WEBSOCKET_LIVENESS_TIMEOUT_MESSAGE.to_string()));
++                    }
++                    let _ = self.messages.send(Err(liveness_timeout_error()));
++                    break;
++                }
++            } else if self.next_heartbeat <= now {
++                match begin_liveness_probe(&mut self.socket, now + self.liveness.probe_timeout)
++                    .await
++                {
++                    Ok(probe) => self.pending_probe = Some(probe),
++                    Err(error) => {
++                        let _ = self.messages.send(Err(error));
++                        break;
++                    }
++                }
++            }
++
++            let wake_at = self
++                .pending_probe
++                .as_ref()
++                .map_or(self.next_heartbeat, |probe| probe.deadline);
++            let command = tokio::select! {
++                biased;
++                _ = tokio::time::sleep_until(wake_at) => continue,
++                _ = clock_check.tick() => continue,
++                command = poll_fn(|cx| self.poll_command(cx, &mut commands)) => command,
++            };
++            match command {
++                Ok(WsPumpEvent::ProbeFinished) => {}
++                Ok(WsPumpEvent::Command(Some(WsCommand::Send {
++                    request,
++                    deadline,
++                    tx_result,
++                }))) => {
++                    let send = self.send_frames(request.text, deadline);
++                    // Tungstenite traces frame payloads from inside this future.
++                    let outcome = if request.private {
++                        send.with_subscriber(tracing::Dispatch::none()).await
++                    } else {
++                        send.await
++                    };
++                    let flushed = matches!(outcome, WsSendOutcome::Flushed);
++                    let _ = tx_result.send(outcome);
++                    if !flushed {
++                        break;
++                    }
++                }
++                Ok(WsPumpEvent::Command(Some(WsCommand::Probe {
++                    deadline,
++                    tx_result,
++                }))) => {
++                    let deadline = deadline.min(Instant::now() + self.liveness.probe_timeout);
++                    match begin_liveness_probe(&mut self.socket, deadline).await {
++                        Ok(mut probe) => {
++                            probe.waiters.push(tx_result);
++                            self.pending_probe = Some(probe);
++                        }
++                        Err(error) => {
++                            let _ = tx_result.send(Err(error.to_string()));
++                            let _ = self.messages.send(Err(error));
++                            break;
++                        }
++                    }
++                }
++                Ok(WsPumpEvent::Command(None)) | Err(WsError::ConnectionClosed) => break,
+                 Err(error) => {
+                     let _ = self.messages.send(Err(error));
+                     break;
+                 }
+-            };
+-            let send = self.send_frames(request.text, deadline);
+-            // Tungstenite traces frame payloads from inside this future.
+-            let outcome = if request.private {
+-                send.with_subscriber(tracing::Dispatch::none()).await
+-            } else {
+-                send.await
+-            };
+-            let flushed = matches!(outcome, WsSendOutcome::Flushed);
+-            let _ = tx_result.send(outcome);
+-            if !flushed {
+-                break;
+             }
+         }
+     }
++
++    fn poll_command(
++        &mut self,
++        cx: &mut Context<'_>,
++        commands: &mut mpsc::Receiver<WsCommand>,
++    ) -> Poll<Result<WsPumpEvent, WsError>> {
++        let probing = self.pending_probe.is_some();
++        // A request write can stall the pump. Finish the bounded liveness check
++        // before starting the next upload.
++        if !probing && let Poll::Ready(command) = commands.poll_recv(cx) {
++            return Poll::Ready(Ok(WsPumpEvent::Command(command)));
++        }
++        let _ = self.poll_incoming(cx, /*recovering*/ false)?;
++        if probing && self.pending_probe.is_none() {
++            return Poll::Ready(Ok(WsPumpEvent::ProbeFinished));
++        }
++        Poll::Pending
++    }
 +}
 +
++enum WsPumpEvent {
++    Command(Option<WsCommand>),
++    ProbeFinished,
+ }
+ 
 +#[derive(Clone, Copy)]
 +struct WsLivenessConfig {
 +    heartbeat_interval: Duration,
@@ -69,232 +278,35 @@ index af2786b659..4ba33be0d2 100644
  impl WsStream {
      fn new(inner: WebSocketConnection, max_message_bytes: Option<usize>) -> Self {
          let routing_affinity = inner.routing_affinity().cloned();
-+        let mut stream = Self::new_with_liveness(inner, WsLivenessConfig::default());
+@@ -340,14 +504,30 @@ impl WsStream {
+         max_message_bytes: Option<usize>,
+         routing_affinity: Option<codex_http_client::ChatGptRoutingAffinity>,
+     ) -> Self {
+-        let (tx_command, rx_command) = mpsc::channel::<WsCommand>(32);
+-        let (tx_message, rx_message) = mpsc::unbounded_channel();
+-
+-        let pump_task = tokio::spawn(WsPump::new(socket, tx_message).run(rx_command));
++        let mut stream =
++            Self::new_with_liveness_and_clock(socket, WsLivenessConfig::default(), SystemTime::now);
 +        stream.max_message_bytes = max_message_bytes;
 +        stream.routing_affinity = routing_affinity;
 +        stream
 +    }
-+
-+    fn new_with_liveness(inner: WebSocketConnection, liveness: WsLivenessConfig) -> Self {
-+        Self::new_with_liveness_and_clock(inner, liveness, SystemTime::now)
-+    }
-+
-+    fn new_with_liveness_and_clock<S>(
-+        inner: S,
+ 
++    fn new_with_liveness_and_clock(
++        socket: impl Stream<Item = Result<Message, WsError>>
++        + Sink<Message, Error = WsError>
++        + Send
++        + Unpin
++        + 'static,
 +        liveness: WsLivenessConfig,
 +        wall_clock: impl Fn() -> SystemTime + Send + 'static,
-+    ) -> Self
-+    where
-+        S: futures::Stream<Item = Result<Message, WsError>>
-+            + futures::Sink<Message, Error = WsError>
-+            + Unpin
-+            + Send
-+            + 'static,
-+    {
-         let (tx_command, mut rx_command) = mpsc::channel::<WsCommand>(32);
-         let (tx_message, rx_message) = mpsc::unbounded_channel::<Result<Message, WsError>>();
- 
-         let pump_task = tokio::spawn(async move {
-             let mut inner = inner;
-+            let mut pending_probe: Option<PendingProbe> = None;
-+            let mut next_heartbeat = Instant::now() + liveness.heartbeat_interval;
-+            // Start one period out instead of awaiting the immediate first tick: that await
-+            // never completes while tokio time is paused, and the pump would not start.
-+            let mut clock_check = tokio::time::interval_at(
-+                Instant::now() + liveness.clock_check_interval,
-+                liveness.clock_check_interval,
-+            );
-+            clock_check.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-+            let mut last_clock_sample = (Instant::now(), wall_clock());
-             loop {
--                tokio::select! {
--                    command = rx_command.recv() => {
--                        let Some(command) = command else {
-+                let probe_deadline = pending_probe
-+                    .as_ref()
-+                    .map(|probe| probe.deadline)
-+                    .unwrap_or_else(|| Instant::now() + liveness.heartbeat_interval);
-+                let event = tokio::select! {
-+                    command = rx_command.recv() => WsPumpEvent::Command(command),
-+                    message = inner.next() => WsPumpEvent::Message(message),
-+                    _ = tokio::time::sleep_until(probe_deadline), if pending_probe.is_some() => {
-+                        WsPumpEvent::ProbeTimeout
-+                    }
-+                    _ = clock_check.tick() => WsPumpEvent::ClockTick,
-+                };
-+
-+                // Check before handling *any* ready event, especially a buffered Pong.
-+                // A pre-suspend Ping cannot prove the post-resume connection is usable.
-+                let now = (Instant::now(), wall_clock());
-+                let resumed = sample_clock(&mut last_clock_sample, now, liveness.resume_gap);
-+                if resumed {
-+                    invalidate_pending_probe(&mut pending_probe);
-+                }
-+                if resumed
-+                    || (matches!(event, WsPumpEvent::ClockTick)
-+                        && pending_probe.is_none()
-+                        && now.0 >= next_heartbeat)
-+                {
-+                    match begin_liveness_probe(&mut inner, now.0 + liveness.probe_timeout).await {
-+                        Ok(probe) => pending_probe = Some(probe),
-+                        Err(err) => {
-+                            let _ = tx_message.send(Err(err));
-                             break;
--                        };
--                        match command {
--                            WsCommand::Send { request, tx_result } => {
--                                let send = send_message(&mut inner, Message::Text(request.text));
--                                // Tungstenite traces frame payloads from inside this future.
--                                let result = if request.private {
--                                    send.with_subscriber(tracing::Dispatch::none()).await
--                                } else {
--                                    send.await
--                                };
--                                let should_break = result.is_err();
--                                let _ = tx_result.send(result);
--                                if should_break {
--                                    break;
--                                }
-+                        }
-+                    }
-+                    next_heartbeat = Instant::now() + liveness.heartbeat_interval;
-+                }
-+
-+                // select! may choose a ready Pong over the timer. Never accept late evidence.
-+                if pending_probe
-+                    .as_ref()
-+                    .is_some_and(|probe| probe.deadline <= Instant::now())
-+                {
-+                    if let Some(probe) = pending_probe.take() {
-+                        for waiter in probe.waiters {
-+                            let _ =
-+                                waiter.send(Err(WEBSOCKET_LIVENESS_TIMEOUT_MESSAGE.to_string()));
-+                        }
-+                    }
-+                    let _ = tx_message.send(Err(liveness_timeout_error()));
-+                    break;
-+                }
-+
-+                match event {
-+                    WsPumpEvent::Command(Some(WsCommand::Send { request, tx_result })) => {
-+                        let send = async {
-+                            let send = send_message(&mut inner, Message::Text(request.text));
-+                            // Tungstenite traces frame payloads from inside this future.
-+                            if request.private {
-+                                send.with_subscriber(tracing::Dispatch::none()).await
-+                            } else {
-+                                send.await
-                             }
-+                        };
-+                        let result = if let Some(probe) = pending_probe.as_ref() {
-+                            tokio::time::timeout_at(probe.deadline, send)
-+                                .await
-+                                .unwrap_or_else(|_| Err(liveness_timeout_error()))
-+                        } else {
-+                            send.await
-+                        };
-+                        let should_break = result.is_err();
-+                        let _ = tx_result.send(result);
-+                        if should_break {
-+                            break;
-                         }
-                     }
--                    message = inner.next() => {
--                        let Some(message) = message else {
-+                    WsPumpEvent::Command(Some(WsCommand::Probe {
-+                        deadline,
-+                        tx_result,
-+                    })) => {
-+                        if deadline <= Instant::now() {
-+                            let _ =
-+                                tx_result.send(Err(WEBSOCKET_LIVENESS_TIMEOUT_MESSAGE.to_string()));
-+                            let _ = tx_message.send(Err(liveness_timeout_error()));
-                             break;
--                        };
--                        match message {
--                            Ok(Message::Ping(payload)) => {
--                                if let Err(err) = inner.send(Message::Pong(payload)).await {
--                                    let _ = tx_message.send(Err(err));
--                                    break;
--                                }
--                            }
--                            Ok(Message::Pong(_)) => {}
--                            Ok(message @ (Message::Text(_)
--                            | Message::Binary(_)
--                            | Message::Close(_)
--                            | Message::Frame(_))) => {
--                                let is_close = matches!(message, Message::Close(_));
--                                if tx_message.send(Ok(message)).is_err() {
--                                    break;
--                                }
--                                if is_close {
--                                    break;
--                                }
-+                        }
-+                        if let Some(probe) = pending_probe.as_mut() {
-+                            // A joining caller cannot extend an existing probe's budget.
-+                            probe.deadline = probe.deadline.min(deadline);
-+                            probe.waiters.push(tx_result);
-+                            continue;
-+                        }
-+                        let deadline = deadline.min(Instant::now() + liveness.probe_timeout);
-+                        match begin_liveness_probe(&mut inner, deadline).await {
-+                            Ok(mut probe) => {
-+                                probe.waiters.push(tx_result);
-+                                pending_probe = Some(probe);
-+                                next_heartbeat = Instant::now() + liveness.heartbeat_interval;
-                             }
-                             Err(err) => {
-+                                let _ = tx_result.send(Err(err.to_string()));
-                                 let _ = tx_message.send(Err(err));
-                                 break;
-                             }
-                         }
-                     }
-+                    WsPumpEvent::Message(Some(Ok(Message::Ping(payload)))) => {
-+                        let pong_deadline = pending_probe
-+                            .as_ref()
-+                            .map(|probe| probe.deadline)
-+                            .unwrap_or_else(|| Instant::now() + liveness.probe_timeout);
-+                        if let Err(err) = tokio::time::timeout_at(
-+                            pong_deadline,
-+                            inner.send(Message::Pong(payload)),
-+                        )
-+                        .await
-+                        .unwrap_or_else(|_| Err(liveness_timeout_error()))
-+                        {
-+                            let _ = tx_message.send(Err(err));
-+                            break;
-+                        }
-+                    }
-+                    WsPumpEvent::Message(Some(Ok(Message::Pong(payload)))) => {
-+                        if pending_probe
-+                            .as_ref()
-+                            .is_some_and(|probe| probe.payload.as_slice() == payload.as_ref())
-+                            && let Some(probe) = pending_probe.take()
-+                        {
-+                            for waiter in probe.waiters {
-+                                let _ = waiter.send(Ok(()));
-+                            }
-+                            next_heartbeat = Instant::now() + liveness.heartbeat_interval;
-+                        }
-+                    }
-+                    WsPumpEvent::Message(Some(Ok(message))) => {
-+                        let is_close = matches!(message, Message::Close(_));
-+                        if tx_message.send(Ok(message)).is_err() || is_close {
-+                            break;
-+                        }
-+                    }
-+                    WsPumpEvent::Message(Some(Err(err))) => {
-+                        let _ = tx_message.send(Err(err));
-+                        break;
-+                    }
-+                    WsPumpEvent::Command(None) | WsPumpEvent::Message(None) => break,
-+                    WsPumpEvent::ProbeTimeout | WsPumpEvent::ClockTick => {}
-                 }
-             }
-         });
- 
++    ) -> Self {
++        let (tx_command, rx_command) = mpsc::channel(32);
++        let (tx_message, rx_message) = mpsc::unbounded_channel();
++        let pump_task = tokio::spawn(
++            WsPump::with_liveness(socket, tx_message, liveness, wall_clock).run(rx_command),
++        );
          Self {
 -            max_message_bytes,
 -            routing_affinity,
@@ -303,8 +315,17 @@ index af2786b659..4ba33be0d2 100644
              tx_command,
              rx_message,
              pump_task,
-@@ -208,11 +377,125 @@ impl WsStream {
-             .await
+@@ -370,7 +550,7 @@ impl WsStream {
+         let (tx_result, rx_result) = oneshot::channel();
+         let _ = self
+             .tx_command
+-            .send(WsCommand {
++            .send(WsCommand::Send {
+                 request,
+                 deadline,
+                 tx_result,
+@@ -412,11 +592,125 @@ impl WsStream {
+         result
      }
  
 +    fn command_sender(&self) -> mpsc::Sender<WsCommand> {
@@ -429,7 +450,7 @@ index af2786b659..4ba33be0d2 100644
  impl Drop for WsStream {
      fn drop(&mut self) {
          self.pump_task.abort();
-@@ -294,7 +577,18 @@ impl ResponsesWebsocketConnection {
+@@ -499,7 +793,18 @@ impl ResponsesWebsocketConnection {
              .lock()
              .await
              .as_ref()
@@ -449,7 +470,7 @@ index af2786b659..4ba33be0d2 100644
      }
  
      pub async fn stream_request(
-@@ -1179,6 +1473,7 @@ mod tests {
+@@ -1358,6 +1663,7 @@ mod tests {
      use super::*;
      use crate::common::ResponseCreateWsRequest;
      use crate::common::ResponsesApiRequest;
@@ -457,7 +478,7 @@ index af2786b659..4ba33be0d2 100644
      use codex_protocol::ResponseItemId;
      use codex_protocol::models::ContentItem;
      use codex_protocol::models::ResponseItem;
-@@ -1189,6 +1484,61 @@ mod tests {
+@@ -1368,6 +1674,64 @@ mod tests {
      use serde_json::value::to_raw_value;
      use std::collections::HashMap;
      use std::sync::Arc;
@@ -489,7 +510,10 @@ index af2786b659..4ba33be0d2 100644
 +            .await
 +            .expect("connect websocket client");
 +        let server = server_task.await.expect("join websocket server task");
-+        (WsStream::new_with_liveness(client, liveness), server)
++        (
++            WsStream::new_with_liveness_and_clock(client, liveness, SystemTime::now),
++            server,
++        )
 +    }
 +
 +    async fn memory_websocket_pair(
@@ -519,7 +543,7 @@ index af2786b659..4ba33be0d2 100644
  
      #[test]
      fn direct_serialization_preserves_websocket_request_payload() {
-@@ -1320,6 +1670,389 @@ mod tests {
+@@ -1467,6 +1831,389 @@ mod tests {
          assert!(config.extensions.permessage_deflate.is_some());
      }
  
@@ -910,10 +934,10 @@ index af2786b659..4ba33be0d2 100644
      fn parse_wrapped_websocket_error_event_maps_to_transport_http() {
          let payload = json!({
 diff --git a/codex-rs/core/src/client.rs b/codex-rs/core/src/client.rs
-index 9fa408ad5a..324f307a10 100644
+index e29b4af2ee2f01391ee9efc51082b94ca9cb671f..d909f42cff47cc0dcbbff650f02b1c8b9ab32ea1 100644
 --- a/codex-rs/core/src/client.rs
 +++ b/codex-rs/core/src/client.rs
-@@ -2014,7 +2014,14 @@ impl ModelClientSession {
+@@ -2004,7 +2004,14 @@ impl ModelClientSession {
                  Some("other")
              }
              Some(conn) if conn.is_closed().await => Some("connection_closed"),
@@ -930,7 +954,7 @@ index 9fa408ad5a..324f307a10 100644
          let needs_new = self.websocket_session.connection.is_none() || reset_reason.is_some();
          // Resolving an external auth provider can change ownership during client setup.
 diff --git a/codex-rs/core/src/responses_retry.rs b/codex-rs/core/src/responses_retry.rs
-index a0919ac407..8c5cb3489e 100644
+index a0919ac4070bbcc882a191ca9b0000458870265f..8c5cb3489e7857c3016d6907389d9f8dcabe88d1 100644
 --- a/codex-rs/core/src/responses_retry.rs
 +++ b/codex-rs/core/src/responses_retry.rs
 @@ -22,6 +22,7 @@ use tracing::warn;
@@ -956,7 +980,7 @@ index a0919ac407..8c5cb3489e 100644
              // Surface retry information to any UI/front-end so the user understands what is
              // happening instead of staring at a seemingly frozen screen.
 diff --git a/codex-rs/core/tests/common/responses.rs b/codex-rs/core/tests/common/responses.rs
-index 6dac409e52..a9ca643e0a 100644
+index 6dac409e52d6a462cee411f1ad6b8edcb9b19ee8..a9ca643e0af718ece68a3cb4658f21baa16d1e17 100644
 --- a/codex-rs/core/tests/common/responses.rs
 +++ b/codex-rs/core/tests/common/responses.rs
 @@ -1409,11 +1409,20 @@ pub async fn start_websocket_server_with_headers(
@@ -1086,7 +1110,7 @@ index 6dac409e52..a9ca643e0a 100644
      match message {
          Message::Text(text) => serde_json::from_str(&text).ok(),
 diff --git a/codex-rs/core/tests/suite/client_websockets.rs b/codex-rs/core/tests/suite/client_websockets.rs
-index e8d7df41ed..076cfd58c0 100755
+index c55d3651363fb74050e36586adc4b7b182aed8c8..f8110dcaeddbf64b444190e39bf41b0741ea271c 100755
 --- a/codex-rs/core/tests/suite/client_websockets.rs
 +++ b/codex-rs/core/tests/suite/client_websockets.rs
 @@ -64,6 +64,7 @@ use core_test_support::responses::WebSocketTestServer;

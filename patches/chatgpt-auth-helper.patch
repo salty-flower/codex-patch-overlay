@@ -1,5 +1,5 @@
 diff --git a/codex-rs/app-server-client/src/cloud_backend/idle.rs b/codex-rs/app-server-client/src/cloud_backend/idle.rs
-index 3ae171dc07..d251382a9c 100644
+index 3ae171dc073263db4e6b1bb3b0be2b1a80db9ddf..d251382a9c0432a73d8d7ad99de87b34081edf55 100644
 --- a/codex-rs/app-server-client/src/cloud_backend/idle.rs
 +++ b/codex-rs/app-server-client/src/cloud_backend/idle.rs
 @@ -56,7 +56,11 @@ impl Login {
@@ -16,10 +16,10 @@ index 3ae171dc07..d251382a9c 100644
          else {
              return false;
 diff --git a/codex-rs/app-server-protocol/src/protocol/common.rs b/codex-rs/app-server-protocol/src/protocol/common.rs
-index ca66bb5fdf..dbb8dbe48e 100644
+index a4918e752f4f5436e0b8b98a3440441daf4c7c6d..2f7f27533ab005e9a27a2b898603d6a81f68bc12 100644
 --- a/codex-rs/app-server-protocol/src/protocol/common.rs
 +++ b/codex-rs/app-server-protocol/src/protocol/common.rs
-@@ -1621,6 +1621,13 @@ client_request_definitions! {
+@@ -1626,6 +1626,13 @@ client_request_definitions! {
          response: v2::GetAccountResponse,
      },
  
@@ -34,7 +34,7 @@ index ca66bb5fdf..dbb8dbe48e 100644
      GetConversationSummary => "getConversationSummary" {
          params: v1::GetConversationSummaryParams,
 diff --git a/codex-rs/app-server-protocol/src/protocol/v2/account.rs b/codex-rs/app-server-protocol/src/protocol/v2/account.rs
-index 84ea960b27..ae58f322e5 100644
+index bf99e92f773b22bb0485f130e5026ad7a69dc5c7..304e509f94ecfc683b0effabf46906253cb42b75 100644
 --- a/codex-rs/app-server-protocol/src/protocol/v2/account.rs
 +++ b/codex-rs/app-server-protocol/src/protocol/v2/account.rs
 @@ -591,6 +591,20 @@ pub struct GetAccountParams {
@@ -59,7 +59,7 @@ index 84ea960b27..ae58f322e5 100644
  #[serde(rename_all = "camelCase")]
  #[ts(export_to = "v2/")]
 diff --git a/codex-rs/app-server/src/application_network.rs b/codex-rs/app-server/src/application_network.rs
-index 1a3223eff5..f9a440a88c 100644
+index 1a3223eff5a08a6569b1734a0e9d41395dbeec0d..f9a440a88c4dd74c896ae7d9ebcb7fbd6c5d5826 100644
 --- a/codex-rs/app-server/src/application_network.rs
 +++ b/codex-rs/app-server/src/application_network.rs
 @@ -29,6 +29,98 @@ pub(crate) fn destination_policy(
@@ -162,7 +162,7 @@ index 1a3223eff5..f9a440a88c 100644
          &self,
      ) -> io::Result<codex_config::loader::LocalApplicationRequirements> {
 diff --git a/codex-rs/app-server/src/application_network_tests.rs b/codex-rs/app-server/src/application_network_tests.rs
-index 20a63a2d69..fe83ccb02c 100644
+index 20a63a2d69b3ef01bd21820f4461e1225a216a25..fe83ccb02c01ad0cbb9f7c801aa9d5399ada7964 100644
 --- a/codex-rs/app-server/src/application_network_tests.rs
 +++ b/codex-rs/app-server/src/application_network_tests.rs
 @@ -2,11 +2,18 @@
@@ -476,7 +476,7 @@ index 20a63a2d69..fe83ccb02c 100644
 +    Ok(())
 +}
 diff --git a/codex-rs/app-server/src/lib.rs b/codex-rs/app-server/src/lib.rs
-index ba0ad99159..dfd1ec969c 100644
+index ba0ad9915900c4920785bbee70377280c0909481..dfd1ec969c6bc33f64a01d3c9e111dac559f731c 100644
 --- a/codex-rs/app-server/src/lib.rs
 +++ b/codex-rs/app-server/src/lib.rs
 @@ -1571,9 +1571,12 @@ fn test_user_config_file_from_env() -> Option<std::path::PathBuf> {
@@ -494,7 +494,7 @@ index ba0ad99159..dfd1ec969c 100644
      if let Some(path) = test_user_config_file {
          let path = AbsolutePathBuf::from_absolute_path(path).map_err(|err| {
 diff --git a/codex-rs/app-server/src/message_processor.rs b/codex-rs/app-server/src/message_processor.rs
-index c2b5f79092..90d054d7cf 100644
+index f08bace8abd127b4881811a793a07dd31e15eb18..ef93e9920fbb08dfe98f25f9df1252615c540fac 100644
 --- a/codex-rs/app-server/src/message_processor.rs
 +++ b/codex-rs/app-server/src/message_processor.rs
 @@ -154,6 +154,8 @@ fn reject_removed_permission_profile(request: &JSONRPCRequest) -> Result<(), JSO
@@ -530,7 +530,7 @@ index c2b5f79092..90d054d7cf 100644
          // Startup credential reads must not open a browser before initialize selects the policy.
          let gateway_login_control =
              codex_login::GatewayLoginControl::for_runtime(&auth_manager.runtime_config());
-@@ -643,6 +662,7 @@ impl MessageProcessor {
+@@ -645,6 +664,7 @@ impl MessageProcessor {
  
          Self {
              turn_admission,
@@ -538,7 +538,7 @@ index c2b5f79092..90d054d7cf 100644
              user_verification,
              outgoing,
              startup_warnings: StartupWarnings {
-@@ -2056,6 +2076,11 @@ impl MessageProcessor {
+@@ -2067,6 +2087,11 @@ impl MessageProcessor {
              ClientRequest::GetAccountRateLimits { params, .. } => {
                  self.account_processor.get_account_rate_limits(params).await
              }
@@ -551,10 +551,10 @@ index c2b5f79092..90d054d7cf 100644
                  self.account_processor
                      .consume_account_rate_limit_reset_credit(params)
 diff --git a/codex-rs/app-server/src/request_processors/account_processor.rs b/codex-rs/app-server/src/request_processors/account_processor.rs
-index ca98e7e1ab..e2310c45c4 100644
+index 792b24bdb711d6a6e380ba14d5358f152b8e92e0..0a4997b6b158d00431a80bbf68b5ca08dc600168 100644
 --- a/codex-rs/app-server/src/request_processors/account_processor.rs
 +++ b/codex-rs/app-server/src/request_processors/account_processor.rs
-@@ -10,6 +10,7 @@ use crate::outgoing_message::AccountNotification;
+@@ -11,6 +11,7 @@ use crate::outgoing_message::AccountNotification;
  use chrono::DateTime;
  use codex_app_server_protocol::BedrockProviderId;
  use codex_app_server_protocol::DesktopOnboardingEntrypoint;
@@ -562,7 +562,7 @@ index ca98e7e1ab..e2310c45c4 100644
  use codex_app_server_protocol::GetAccountRateLimitsParams;
  use codex_core::McpRefreshReason;
  use codex_login::LoginOnboardingEntrypoint;
-@@ -19,6 +20,7 @@ use codex_model_provider::is_supported_amazon_bedrock_region;
+@@ -20,6 +21,7 @@ use codex_model_provider::is_supported_amazon_bedrock_region;
  use codex_otel::auth_storage::AuthStorageOriginator;
  use codex_rmcp_client::EnterpriseOAuthCredentialGuard;
  
@@ -570,7 +570,7 @@ index ca98e7e1ab..e2310c45c4 100644
  mod backend_client;
  mod bedrock_gov_cloud;
  mod bedrock_setup;
-@@ -124,6 +126,7 @@ pub(crate) struct AccountRequestProcessor {
+@@ -125,6 +127,7 @@ pub(crate) struct AccountRequestProcessor {
          Arc<std::sync::Mutex<HashMap<String, Arc<codex_model_provider::GatewayAuthManager>>>>,
      _gateway_notifications: Arc<tokio_util::task::AbortOnDropHandle<()>>,
      pub(super) enterprise_login: Arc<enterprise_login::EnterpriseLoginState>,
@@ -578,7 +578,7 @@ index ca98e7e1ab..e2310c45c4 100644
  }
  
  impl AccountRequestProcessor {
-@@ -145,8 +148,12 @@ impl AccountRequestProcessor {
+@@ -146,8 +149,12 @@ impl AccountRequestProcessor {
              Arc::clone(&thread_manager),
              config_manager.clone(),
          ));
@@ -591,7 +591,7 @@ index ca98e7e1ab..e2310c45c4 100644
              auth_manager,
              thread_manager,
              outgoing,
-@@ -207,6 +214,19 @@ impl AccountRequestProcessor {
+@@ -208,6 +215,19 @@ impl AccountRequestProcessor {
              .map(|response| Some(response.into()))
      }
  
@@ -611,7 +611,7 @@ index ca98e7e1ab..e2310c45c4 100644
      pub(crate) async fn get_account_rate_limits(
          &self,
          params: Option<GetAccountRateLimitsParams>,
-@@ -514,6 +534,7 @@ impl AccountRequestProcessor {
+@@ -515,6 +535,7 @@ impl AccountRequestProcessor {
              self.config.auth_keyring_backend_kind(),
          ) {
              Ok(()) => {
@@ -619,7 +619,7 @@ index ca98e7e1ab..e2310c45c4 100644
                  self.auth_manager.reload().await;
                  self.config_manager.clear_chatgpt_config_loader();
                  Ok(())
-@@ -618,6 +639,7 @@ impl AccountRequestProcessor {
+@@ -619,6 +640,7 @@ impl AccountRequestProcessor {
                  }
              }
              .map_err(|err| internal_error(format!("failed to save Amazon Bedrock auth: {err}")))?;
@@ -627,7 +627,7 @@ index ca98e7e1ab..e2310c45c4 100644
              self.auth_manager.reload().await;
              self.config_manager.clear_chatgpt_config_loader();
              Ok(LoginAccountResponse::AmazonBedrock {})
-@@ -657,6 +679,7 @@ impl AccountRequestProcessor {
+@@ -658,6 +680,7 @@ impl AccountRequestProcessor {
          }
  
          let mut opts = LoginServerOptions {
@@ -635,7 +635,7 @@ index ca98e7e1ab..e2310c45c4 100644
              open_browser: false,
              codex_streamlined_login,
              login_success_page,
-@@ -924,6 +947,11 @@ impl AccountRequestProcessor {
+@@ -925,6 +948,11 @@ impl AccountRequestProcessor {
          chatgpt_account_id: String,
          chatgpt_plan_type: Option<String>,
      ) -> Result<LoginAccountResponse, JSONRPCErrorError> {
@@ -647,7 +647,7 @@ index ca98e7e1ab..e2310c45c4 100644
          if !self
              .auth_manager
              .is_login_method_allowed(ForcedLoginMethod::Chatgpt)
-@@ -1033,6 +1061,37 @@ impl AccountRequestProcessor {
+@@ -1035,6 +1063,37 @@ impl AccountRequestProcessor {
          &self,
          mut payload_v2: AccountLoginCompletedNotification,
      ) {
@@ -685,7 +685,7 @@ index ca98e7e1ab..e2310c45c4 100644
          if payload_v2.success {
              self.auth_manager.reload().await;
              let auth_changes = self.auth_manager.auth_change_state_receiver();
-@@ -1573,6 +1632,25 @@ fn workspace_messages_feature_disabled(err: &BackendRequestError) -> bool {
+@@ -1576,6 +1635,25 @@ fn workspace_messages_feature_disabled(err: &BackendRequestError) -> bool {
      err.status().is_some_and(|status| status.as_u16() == 404)
  }
  
@@ -711,7 +711,7 @@ index ca98e7e1ab..e2310c45c4 100644
  /// Remove account credentials using the current account's policy, even during startup recovery.
  pub(crate) async fn logout_configured_account(
      config_manager: &ConfigManager,
-@@ -1628,7 +1706,11 @@ pub(crate) async fn logout_configured_account(
+@@ -1631,7 +1709,11 @@ pub(crate) async fn logout_configured_account(
          tracing::warn!("Failed to remove enterprise authorization; continuing account logout");
      }
  
@@ -726,7 +726,7 @@ index ca98e7e1ab..e2310c45c4 100644
              return Err(internal_error(format!("logout failed: {err}")));
 diff --git a/codex-rs/app-server/src/request_processors/account_processor/auth_helper_transition.rs b/codex-rs/app-server/src/request_processors/account_processor/auth_helper_transition.rs
 new file mode 100644
-index 0000000000..ee29a77872
+index 0000000000000000000000000000000000000000..ee29a77872e7134c520f326a2bba34adee04b763
 --- /dev/null
 +++ b/codex-rs/app-server/src/request_processors/account_processor/auth_helper_transition.rs
 @@ -0,0 +1,49 @@
@@ -781,7 +781,7 @@ index 0000000000..ee29a77872
 +}
 diff --git a/codex-rs/app-server/tests/suite/v2/account_auth_helper.rs b/codex-rs/app-server/tests/suite/v2/account_auth_helper.rs
 new file mode 100644
-index 0000000000..94665e9c9f
+index 0000000000000000000000000000000000000000..94665e9c9f7657a7fca75dca4dc2a16243e057cb
 --- /dev/null
 +++ b/codex-rs/app-server/tests/suite/v2/account_auth_helper.rs
 @@ -0,0 +1,746 @@
@@ -1532,7 +1532,7 @@ index 0000000000..94665e9c9f
 +    Ok(())
 +}
 diff --git a/codex-rs/app-server/tests/suite/v2/mod.rs b/codex-rs/app-server/tests/suite/v2/mod.rs
-index 1a650e6b4d..6147a51947 100644
+index 1a650e6b4d805b5a48b1ef4bdee28ba4714b2fed..6147a5194749ffd7bd5afc5c447214bf38980add 100644
 --- a/codex-rs/app-server/tests/suite/v2/mod.rs
 +++ b/codex-rs/app-server/tests/suite/v2/mod.rs
 @@ -1,4 +1,6 @@
@@ -1543,7 +1543,7 @@ index 1a650e6b4d..6147a51947 100644
  mod account_system_proxy;
  
 diff --git a/codex-rs/cli/src/login.rs b/codex-rs/cli/src/login.rs
-index 07042577dc..81866ef6be 100644
+index d91a012cd2f9f34b3c63b13bf0081ac86df5bd4e..c726b6febb5a99438b6760404d0bd417f36d5c5c 100644
 --- a/codex-rs/cli/src/login.rs
 +++ b/codex-rs/cli/src/login.rs
 @@ -145,21 +145,24 @@ async fn clear_existing_auth_before_login(
@@ -1657,7 +1657,7 @@ index 07042577dc..81866ef6be 100644
      if let Some(iss) = issuer_base_url {
          opts.issuer = iss;
      }
-@@ -612,8 +623,10 @@ pub async fn run_logout(cli_config_overrides: CliConfigOverrides) -> ! {
+@@ -616,8 +627,10 @@ pub async fn run_logout(cli_config_overrides: CliConfigOverrides) -> ! {
          let Some(profile) = &config.mcp_enterprise_managed_auth else {
              return Ok::<_, anyhow::Error>(None);
          };
@@ -1670,7 +1670,7 @@ index 07042577dc..81866ef6be 100644
              .load_auth(/*enable_codex_api_key_env*/ false)
              .await?;
          let Some(scope) = ema_auth_scope(auth.as_ref()) else {
-@@ -637,18 +650,46 @@ pub async fn run_logout(cli_config_overrides: CliConfigOverrides) -> ! {
+@@ -641,18 +654,46 @@ pub async fn run_logout(cli_config_overrides: CliConfigOverrides) -> ! {
          eprintln!("Warning: failed to remove enterprise authorization; continuing account logout");
      }
  
@@ -1730,10 +1730,10 @@ index 07042577dc..81866ef6be 100644
      };
      drop(enterprise_guard);
 diff --git a/codex-rs/cloud-config/src/bundle_loader.rs b/codex-rs/cloud-config/src/bundle_loader.rs
-index adf3230d65..c88ea4fb13 100644
+index f295a38811dfa67b5dc55467637ce20e02be3770..8446ac9783203b30d160a1c6261d4b1c32ed0e8f 100644
 --- a/codex-rs/cloud-config/src/bundle_loader.rs
 +++ b/codex-rs/cloud-config/src/bundle_loader.rs
-@@ -216,10 +216,12 @@ pub async fn managed_config_bundle_loader_for_auth(
+@@ -208,10 +208,12 @@ pub async fn managed_config_bundle_loader_for_auth(
          )
          .await;
      }
@@ -1751,7 +1751,7 @@ index adf3230d65..c88ea4fb13 100644
          return Ok(CloudConfigBundleLoader::default());
      }
 diff --git a/codex-rs/cloud-config/src/chatgpt.rs b/codex-rs/cloud-config/src/chatgpt.rs
-index 47a3b2cf24..d985a93254 100644
+index 47a3b2cf24f4a3c5ced5844d3db54a503a11b09e..d985a932544b8892feb946434fbb694eb11c7e9f 100644
 --- a/codex-rs/cloud-config/src/chatgpt.rs
 +++ b/codex-rs/cloud-config/src/chatgpt.rs
 @@ -19,12 +19,7 @@ const CLOUD_CONFIG_BUNDLE_AUTH_RECOVERY_FAILED_MESSAGE: &str = concat!(
@@ -1803,7 +1803,7 @@ index 47a3b2cf24..d985a93254 100644
              }
              Err(RefreshTokenError::Transient(_)) => Err(BundleRequestError::Retryable(
 diff --git a/codex-rs/cloud-config/src/service_tests.rs b/codex-rs/cloud-config/src/service_tests.rs
-index 70fd0a02ea..3bbd90f7bb 100644
+index 70fd0a02ea49e618794cd3abf5a76fa94ace27a7..3bbd90f7bb55117f09b9b9d4055a34c94f1f2331 100644
 --- a/codex-rs/cloud-config/src/service_tests.rs
 +++ b/codex-rs/cloud-config/src/service_tests.rs
 @@ -643,6 +643,45 @@ async fn get_bundle_allows_agent_identity_business_plan() {
@@ -1853,7 +1853,7 @@ index 70fd0a02ea..3bbd90f7bb 100644
  async fn get_bundle_skips_team_like_business_plans() {
      for plan_type in [
 diff --git a/codex-rs/config/src/config_toml.rs b/codex-rs/config/src/config_toml.rs
-index c485a2e614..1c793d8ade 100644
+index edff672e72291e2811d36b53dd1ca56e8d5b1bad..044f710df6d489adf07881a6b64a2dd52dd8f872 100644
 --- a/codex-rs/config/src/config_toml.rs
 +++ b/codex-rs/config/src/config_toml.rs
 @@ -296,6 +296,9 @@ pub struct ConfigToml {
@@ -1867,10 +1867,10 @@ index c485a2e614..1c793d8ade 100644
      /// file (default): Use a file in the Codex home directory.
      /// keyring: Use an OS-specific keyring service.
 diff --git a/codex-rs/core-plugins/src/manager.rs b/codex-rs/core-plugins/src/manager.rs
-index d410c26b79..d799f86da3 100644
+index d8273b78dd7fb8320f826373b950105b31322fd8..dac38f95152c37aa97cf8b971114b80acc74e2c0 100644
 --- a/codex-rs/core-plugins/src/manager.rs
 +++ b/codex-rs/core-plugins/src/manager.rs
-@@ -1954,6 +1954,25 @@ impl PluginsManager {
+@@ -2028,6 +2028,25 @@ impl PluginsManager {
          Ok(RemoteInstalledPluginSyncGuard { _permit: permit })
      }
  
@@ -1897,10 +1897,10 @@ index d410c26b79..d799f86da3 100644
      ///
      /// The shared gate orders this blocking path with background bundle synchronization. A
 diff --git a/codex-rs/core-plugins/src/manager_tests.rs b/codex-rs/core-plugins/src/manager_tests.rs
-index 3134884b67..5f6f6018b2 100644
+index 7d00a7c70276976f9abbcbee52251cc6e0c31fab..8b7cb88b6f3c4ab5a9a63d6de53bfddfbde1b3fe 100644
 --- a/codex-rs/core-plugins/src/manager_tests.rs
 +++ b/codex-rs/core-plugins/src/manager_tests.rs
-@@ -7788,6 +7788,100 @@ remote_plugin = true
+@@ -7804,6 +7804,100 @@ remote_plugin = true
      server.verify().await;
  }
  
@@ -2002,10 +2002,10 @@ index 3134884b67..5f6f6018b2 100644
  async fn reconcile_remote_installed_plugins_reports_cached_state_changes() {
      let codex_home = TempDir::new().unwrap();
 diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index 82bd3fa155..afea7624da 100644
+index e9782951fe5596d0f325aeba7d07f1f6762fc7ba..e0ed9d761c83d1ae432be71c2bfa30797cc2786b 100644
 --- a/codex-rs/core/config.schema.json
 +++ b/codex-rs/core/config.schema.json
-@@ -8178,6 +8178,13 @@
+@@ -8185,6 +8185,13 @@
      "browser_use": {
        "$ref": "#/definitions/BrowserUseConfigToml"
      },
@@ -2020,7 +2020,7 @@ index 82bd3fa155..afea7624da 100644
        "description": "Base URL for requests to ChatGPT (as opposed to the OpenAI API).",
        "type": "string"
 diff --git a/codex-rs/core/src/client.rs b/codex-rs/core/src/client.rs
-index 324f307a10..b137c9296c 100644
+index d909f42cff47cc0dcbbff650f02b1c8b9ab32ea1..3b6e350f7304c7b0dfccaac562acc746a0b67ac9 100644
 --- a/codex-rs/core/src/client.rs
 +++ b/codex-rs/core/src/client.rs
 @@ -79,6 +79,9 @@ use codex_login::AuthManager;
@@ -2033,7 +2033,7 @@ index 324f307a10..b137c9296c 100644
  use codex_login::default_client::add_originator_header;
  use codex_otel::SessionTelemetry;
  use codex_otel::WEBSOCKET_CONTINUATION_COUNT_METRIC;
-@@ -386,6 +389,9 @@ pub struct ModelClient {
+@@ -385,6 +388,9 @@ pub struct ModelClient {
  /// the previous turn's sticky-routing token into the next turn, which violates the client/server
  /// contract and can cause routing bugs.
  pub struct ModelClientSession {
@@ -2043,7 +2043,7 @@ index 324f307a10..b137c9296c 100644
      client: ModelClient,
      websocket_session: WebsocketSession,
      /// Turn state for sticky routing.
-@@ -405,8 +411,14 @@ pub struct ModelClientSession {
+@@ -404,8 +410,14 @@ pub struct ModelClientSession {
  /// Executes HTTP Responses requests without owning a turn's WebSocket state.
  pub(crate) struct ResponsesHttpExecutor<'a> {
      client: &'a ModelClient,
@@ -2058,7 +2058,7 @@ index 324f307a10..b137c9296c 100644
  #[derive(Debug, Clone)]
  struct LastResponse {
      response_id: String,
-@@ -421,6 +433,7 @@ struct WebsocketContinuation {
+@@ -420,6 +432,7 @@ struct WebsocketContinuation {
  
  #[derive(Debug, Default)]
  struct WebsocketSession {
@@ -2066,7 +2066,7 @@ index 324f307a10..b137c9296c 100644
      connection: Option<ApiWebSocketConnection>,
      // Outer None means no successful handshake yet. The inner revision is optional for
      // providers without managed auth. Keep it across resets so retries compare to the last socket.
-@@ -832,10 +845,25 @@ impl ModelClient {
+@@ -831,10 +844,25 @@ impl ModelClient {
              websocket_session.auth_owner = auth_owner;
          }
          ModelClientSession {
@@ -2092,7 +2092,7 @@ index 324f307a10..b137c9296c 100644
      }
  
      pub(crate) fn auth_manager(&self) -> Option<Arc<AuthManager>> {
-@@ -1439,26 +1467,65 @@ impl ModelClient {
+@@ -1429,26 +1457,65 @@ impl ModelClient {
      /// This centralizes setup used by both prewarm and normal request paths so they stay in
      /// lockstep when auth/provider resolution changes.
      async fn current_client_setup(&self, routing: ClientRouting) -> Result<CurrentClientSetup> {
@@ -2164,7 +2164,7 @@ index 324f307a10..b137c9296c 100644
              routing,
              self.http_client_factory.clone(),
          )
-@@ -1507,6 +1574,67 @@ impl ModelClient {
+@@ -1497,6 +1564,67 @@ impl ModelClient {
          Vec::new()
      }
  
@@ -2232,7 +2232,7 @@ index 324f307a10..b137c9296c 100644
      fn responses_headers(&self, auth: Option<&CodexAuth>, model: &str) -> ApiHeaderMap {
          self.codex_responses_headers
              .as_ref()
-@@ -1626,13 +1754,28 @@ impl ModelClient {
+@@ -1616,13 +1744,28 @@ impl ModelClient {
              self.state.auth_env_telemetry.clone(),
          );
          let websocket_connect_timeout = self.state.provider.info().websocket_connect_timeout();
@@ -2262,7 +2262,7 @@ index 324f307a10..b137c9296c 100644
                  /*turn_state*/ None,
                  Some(websocket_telemetry),
              ),
-@@ -1750,11 +1893,52 @@ impl ModelClientSession {
+@@ -1740,11 +1883,52 @@ impl ModelClientSession {
              .replace(Arc::clone(tools));
          previous.is_some_and(|previous| previous != *tools)
      }
@@ -2316,7 +2316,7 @@ index 324f307a10..b137c9296c 100644
      }
  
      #[allow(clippy::too_many_arguments)]
-@@ -1897,11 +2081,23 @@ impl ModelClientSession {
+@@ -1887,11 +2071,23 @@ impl ModelClientSession {
              .map(AuthManager::unauthorized_recovery);
          let mut provider_auth_recovery_attempted = false;
          let mut pending_retry = PendingUnauthorizedRetry::default();
@@ -2341,7 +2341,7 @@ index 324f307a10..b137c9296c 100644
              let auth_context = AuthRequestTelemetryContext::new(
                  client_setup.auth.as_ref().map(CodexAuth::auth_mode),
                  client_setup.api_auth.as_ref(),
-@@ -1950,6 +2146,7 @@ impl ModelClientSession {
+@@ -1940,6 +2136,7 @@ impl ModelClientSession {
                      pending_retry = PendingUnauthorizedRetry::from_recovery(
                          handle_unauthorized(
                              unauthorized_transport,
@@ -2349,7 +2349,7 @@ index 324f307a10..b137c9296c 100644
                              &mut auth_recovery,
                              &mut provider_auth_recovery_attempted,
                              session_telemetry,
-@@ -2113,6 +2310,7 @@ impl ResponsesHttpExecutor<'_> {
+@@ -2103,6 +2300,7 @@ impl ResponsesHttpExecutor<'_> {
          turn_state: &Arc<OnceLock<String>>,
          expected_auth_owner: Option<AuthOwner>,
          event_sender: Option<&Sender<ProtocolEvent>>,
@@ -2357,7 +2357,7 @@ index 324f307a10..b137c9296c 100644
          prompt: &Arc<Prompt>,
          model_info: &ModelInfo,
          session_telemetry: &SessionTelemetry,
-@@ -2126,16 +2324,31 @@ impl ResponsesHttpExecutor<'_> {
+@@ -2116,16 +2314,31 @@ impl ResponsesHttpExecutor<'_> {
              .map(AuthManager::unauthorized_recovery);
          let mut provider_auth_recovery_attempted = false;
          let mut pending_retry = PendingUnauthorizedRetry::default();
@@ -2390,7 +2390,7 @@ index 324f307a10..b137c9296c 100644
              let include_internal = self
                  .client
                  .state
-@@ -2167,7 +2380,7 @@ impl ResponsesHttpExecutor<'_> {
+@@ -2157,7 +2370,7 @@ impl ResponsesHttpExecutor<'_> {
              let compression = self.responses_request_compression(client_setup.auth.as_ref());
              let mut options = self
                  .build_responses_options(
@@ -2399,7 +2399,7 @@ index 324f307a10..b137c9296c 100644
                      responses_metadata,
                      compression,
                      model_info.use_responses_lite,
-@@ -2300,6 +2513,7 @@ impl ResponsesHttpExecutor<'_> {
+@@ -2290,6 +2503,7 @@ impl ResponsesHttpExecutor<'_> {
                      pending_retry = PendingUnauthorizedRetry::from_recovery(
                          handle_unauthorized(
                              unauthorized_transport,
@@ -2407,7 +2407,7 @@ index 324f307a10..b137c9296c 100644
                              &mut auth_recovery,
                              &mut provider_auth_recovery_attempted,
                              session_telemetry,
-@@ -2369,13 +2583,25 @@ impl ModelClientSession {
+@@ -2359,13 +2573,25 @@ impl ModelClientSession {
              .map(AuthManager::unauthorized_recovery);
          let mut provider_auth_recovery_attempted = false;
          let mut pending_retry = PendingUnauthorizedRetry::default();
@@ -2434,7 +2434,7 @@ index 324f307a10..b137c9296c 100644
              let include_internal = self
                  .client
                  .state
-@@ -2460,6 +2686,7 @@ impl ModelClientSession {
+@@ -2450,6 +2676,7 @@ impl ModelClientSession {
                      pending_retry = PendingUnauthorizedRetry::from_recovery(
                          handle_unauthorized(
                              unauthorized_transport,
@@ -2442,7 +2442,7 @@ index 324f307a10..b137c9296c 100644
                              &mut auth_recovery,
                              &mut provider_auth_recovery_attempted,
                              session_telemetry,
-@@ -2903,11 +3130,21 @@ impl ModelClientSession {
+@@ -2893,11 +3120,21 @@ impl ModelClientSession {
                      }
                  }
  
@@ -2467,7 +2467,7 @@ index 324f307a10..b137c9296c 100644
                          prompt,
                          model_info,
                          session_telemetry,
-@@ -3354,8 +3591,13 @@ fn emit_auth_recovery_event(
+@@ -3344,8 +3581,13 @@ fn emit_auth_recovery_event(
      }
  }
  
@@ -2481,7 +2481,7 @@ index 324f307a10..b137c9296c 100644
      auth_recovery: &mut Option<UnauthorizedRecovery>,
      provider_auth_recovery_attempted: &mut bool,
      session_telemetry: &SessionTelemetry,
-@@ -3363,6 +3605,22 @@ async fn handle_unauthorized(
+@@ -3353,6 +3595,22 @@ async fn handle_unauthorized(
      event_sender: Option<&Sender<ProtocolEvent>>,
      turn_id: Option<&str>,
  ) -> Result<UnauthorizedRecoveryExecution> {
@@ -2505,10 +2505,10 @@ index 324f307a10..b137c9296c 100644
      if !*provider_auth_recovery_attempted {
          *provider_auth_recovery_attempted = true;
 diff --git a/codex-rs/core/src/client_tests.rs b/codex-rs/core/src/client_tests.rs
-index f36687303c..62d2274014 100644
+index 85618ca89368194028a25c8233651acd45aecdf6..b335d94f9b23bc8ec1421a2b13376e6248d84434 100644
 --- a/codex-rs/core/src/client_tests.rs
 +++ b/codex-rs/core/src/client_tests.rs
-@@ -116,8 +116,142 @@ use wiremock::ResponseTemplate;
+@@ -112,8 +112,142 @@ use wiremock::ResponseTemplate;
  use wiremock::matchers::method;
  use wiremock::matchers::path;
  
@@ -2649,9 +2649,9 @@ index f36687303c..62d2274014 100644
 +}
 +
  fn test_model_client(session_source: SessionSource) -> ModelClient {
-     test_model_client_with_thread_id(ThreadId::new(), session_source)
+     test_model_client_with_ids(ThreadId::new(), session_source, thread_context_ids())
  }
-@@ -1981,6 +2115,7 @@ async fn bedrock_unauthorized_error_uses_provider_mapping() {
+@@ -1893,6 +2027,7 @@ async fn bedrock_unauthorized_error_uses_provider_mapping() {
                      .to_string(),
              ),
          },
@@ -2659,7 +2659,7 @@ index f36687303c..62d2274014 100644
          &mut auth_recovery,
          &mut provider_auth_recovery_attempted,
          &test_session_telemetry(),
-@@ -2078,6 +2213,7 @@ async fn provider_owned_auth_recovery_is_bounded_and_preserves_unauthorized_fail
+@@ -1990,6 +2125,7 @@ async fn provider_owned_auth_recovery_is_bounded_and_preserves_unauthorized_fail
          let (event_sender, event_receiver) = async_channel::unbounded();
          let result = super::handle_unauthorized(
              unauthorized(),
@@ -2667,7 +2667,7 @@ index f36687303c..62d2274014 100644
              &mut auth_recovery,
              &mut provider_auth_recovery_attempted,
              &telemetry,
-@@ -2097,6 +2233,7 @@ async fn provider_owned_auth_recovery_is_bounded_and_preserves_unauthorized_fail
+@@ -2009,6 +2145,7 @@ async fn provider_owned_auth_recovery_is_bounded_and_preserves_unauthorized_fail
              );
              super::handle_unauthorized(
                  unauthorized(),
@@ -2676,7 +2676,7 @@ index f36687303c..62d2274014 100644
                  &mut provider_auth_recovery_attempted,
                  &telemetry,
 diff --git a/codex-rs/core/src/compact.rs b/codex-rs/core/src/compact.rs
-index 497a8f5fa0..a154a44067 100644
+index 4559e7d18c7dad0c8bed730916da35a056db1260..2a7098f2b46b48f3ad4b842059d5949fa891e893 100644
 --- a/codex-rs/core/src/compact.rs
 +++ b/codex-rs/core/src/compact.rs
 @@ -307,6 +307,11 @@ async fn run_compact_task_inner_impl(
@@ -2692,7 +2692,7 @@ index 497a8f5fa0..a154a44067 100644
          // Clone is required because of the loop
          let mut turn_input = history
 diff --git a/codex-rs/core/src/compact_remote_v2.rs b/codex-rs/core/src/compact_remote_v2.rs
-index 92d6d486e8..351c60ac22 100644
+index ac0bef66ac797050511254be3847f1362d5fc73b..416f0f9e8832c2e07713e9622ae3b6c5ab581b56 100644
 --- a/codex-rs/core/src/compact_remote_v2.rs
 +++ b/codex-rs/core/src/compact_remote_v2.rs
 @@ -322,11 +322,37 @@ async fn run_remote_compaction_request_v2(
@@ -2747,7 +2747,7 @@ index 92d6d486e8..351c60ac22 100644
      let cancellation = &step_context.turn_cancellation;
      let interrupt_request = cancellation.child_token();
 diff --git a/codex-rs/core/src/config/auth_keyring.rs b/codex-rs/core/src/config/auth_keyring.rs
-index e3445010d8..ff54682e8e 100644
+index e3445010d8e4476997666091fd618d4b0e0b5c2f..ff54682e8e9dca965fd4cc500fe68faba11f7e9d 100644
 --- a/codex-rs/core/src/config/auth_keyring.rs
 +++ b/codex-rs/core/src/config/auth_keyring.rs
 @@ -19,6 +19,7 @@ impl Config {
@@ -2767,10 +2767,10 @@ index e3445010d8..ff54682e8e 100644
          auth_credentials_store_mode: config.cli_auth_credentials_store.unwrap_or_default(),
          keyring_backend_kind: resolve_bootstrap_auth_keyring_backend_kind(bootstrap_config)?,
 diff --git a/codex-rs/core/src/config/mod.rs b/codex-rs/core/src/config/mod.rs
-index 0049850143..3aaf308551 100644
+index fb17cd0bf04a2e8433371a5a8c87810178288f13..3f6ae0c7bfd0922d530f6488f49da6a219d6f700 100644
 --- a/codex-rs/core/src/config/mod.rs
 +++ b/codex-rs/core/src/config/mod.rs
-@@ -1170,6 +1170,9 @@ pub struct Config {
+@@ -1182,6 +1182,9 @@ pub struct Config {
      /// When set, restricts the login mechanism users may use.
      pub forced_login_method: Option<ForcedLoginMethod>,
  
@@ -2780,7 +2780,7 @@ index 0049850143..3aaf308551 100644
      /// Explicit or feature-derived web search mode.
      pub web_search_mode: Constrained<WebSearchMode>,
  
-@@ -1529,6 +1532,9 @@ pub struct TerminalResizeReflowConfig {
+@@ -1541,6 +1544,9 @@ pub struct TerminalResizeReflowConfig {
  }
  
  impl AuthManagerConfig for Config {
@@ -2790,7 +2790,7 @@ index 0049850143..3aaf308551 100644
      fn codex_home(&self) -> PathBuf {
          self.codex_home.to_path_buf()
      }
-@@ -4985,6 +4991,7 @@ impl Config {
+@@ -5037,6 +5043,7 @@ impl Config {
              experimental_thread_store: thread_store_config(cfg.experimental_thread_store),
              forced_chatgpt_workspace_id,
              forced_login_method,
@@ -2799,7 +2799,7 @@ index 0049850143..3aaf308551 100644
              web_search_config,
              experimental_request_user_input_enabled,
 diff --git a/codex-rs/core/src/lib.rs b/codex-rs/core/src/lib.rs
-index dff13a1ab5..8386dd0f91 100644
+index fe9c047aa48a51e21155fa462e736a346816353f..575fe8f49e8b3afe29ffe2361ff2e7c21eb0d9e9 100644
 --- a/codex-rs/core/src/lib.rs
 +++ b/codex-rs/core/src/lib.rs
 @@ -3,6 +3,7 @@
@@ -2811,7 +2811,7 @@ index dff13a1ab5..8386dd0f91 100644
  
  mod apply_patch;
 diff --git a/codex-rs/core/src/prompt_debug.rs b/codex-rs/core/src/prompt_debug.rs
-index 16912fe62c..63774bbe9a 100644
+index 16912fe62c454078c9b06870933a84cfa2321b80..63774bbe9aa49b997d0a8da9f53e8e39848033fe 100644
 --- a/codex-rs/core/src/prompt_debug.rs
 +++ b/codex-rs/core/src/prompt_debug.rs
 @@ -12,7 +12,6 @@ use codex_protocol::models::ResponseItem;
@@ -2833,10 +2833,10 @@ index 16912fe62c..63774bbe9a 100644
          .await?;
 diff --git a/codex-rs/core/src/session/helper_step.rs b/codex-rs/core/src/session/helper_step.rs
 new file mode 100644
-index 0000000000..5350b8a4cf
+index 0000000000000000000000000000000000000000..5058ffba7ad430926dc3e9ca8522602407dc4255
 --- /dev/null
 +++ b/codex-rs/core/src/session/helper_step.rs
-@@ -0,0 +1,482 @@
+@@ -0,0 +1,488 @@
 +//! Auth helper account admission before any account-dependent step preparation.
 +//!
 +//! Auth helper credentials never load a workspace cloud configuration bundle.
@@ -2858,6 +2858,7 @@ index 0000000000..5350b8a4cf
 +    pub(super) helper_auth: Option<CodexAuth>,
 +    pub(super) helper_http_client_factory: Option<codex_http_client::HttpClientFactory>,
 +    pub(super) settings: Arc<ResolvedStepSettings>,
++    pub(super) active_collaboration_mode: Option<ModeKind>,
 +    pub(super) environments: F,
 +    pub(super) inherited_environments: Option<TurnEnvironmentSnapshot>,
 +}
@@ -3176,15 +3177,19 @@ index 0000000000..5350b8a4cf
 +        // Capture settings and environment selection at the same publication boundary
 +        // before account admission can await.
 +        // Match apply_turn_settings and activate_turn_environments: active_turn before state.
-+        let (settings, environments, inherited_environments) = {
++        let (settings, active_collaboration_mode, environments, inherited_environments) = {
 +            let _active = self
 +                .active_turn
 +                .lock()
 +                .or_cancel(cancellation_token)
 +                .await?;
-+            let _state = self.state.lock().or_cancel(cancellation_token).await?;
++            let state = self.state.lock().or_cancel(cancellation_token).await?;
++            let settings = turn_context.next_step_settings.load_full();
++            let active_collaboration_mode =
++                settings.active_collaboration_mode(state.history.reference_context_item_ref());
 +            (
-+                turn_context.next_step_settings.load_full(),
++                settings,
++                active_collaboration_mode,
 +                self.services.turn_environments.snapshot(),
 +                self.features
 +                    .enabled(Feature::SubagentThreadEnvironments)
@@ -3277,6 +3282,7 @@ index 0000000000..5350b8a4cf
 +                        helper_auth: helper_auth.clone(),
 +                        helper_http_client_factory,
 +                        settings,
++                        active_collaboration_mode,
 +                        environments,
 +                        inherited_environments,
 +                    },
@@ -3321,7 +3327,7 @@ index 0000000000..5350b8a4cf
 +mod tests;
 diff --git a/codex-rs/core/src/session/helper_step_tests.rs b/codex-rs/core/src/session/helper_step_tests.rs
 new file mode 100644
-index 0000000000..5a5a88a3c4
+index 0000000000000000000000000000000000000000..5a5a88a3c43c4b694c29d7d283d3a1a88e975a5b
 --- /dev/null
 +++ b/codex-rs/core/src/session/helper_step_tests.rs
 @@ -0,0 +1,342 @@
@@ -3668,7 +3674,7 @@ index 0000000000..5a5a88a3c4
 +    assert_eq!(fixture.installed_requests().await, 1);
 +}
 diff --git a/codex-rs/core/src/session/mcp.rs b/codex-rs/core/src/session/mcp.rs
-index 98fa2132a9..c0bf9c7be7 100644
+index 10903dae650721d043e73e51a8c1e41b80059397..ab9e0fea42c5c090ae17f2d6be24418cfdff21fb 100644
 --- a/codex-rs/core/src/session/mcp.rs
 +++ b/codex-rs/core/src/session/mcp.rs
 @@ -1,3 +1,6 @@
@@ -3678,15 +3684,18 @@ index 98fa2132a9..c0bf9c7be7 100644
  use super::*;
  use crate::McpRefreshReason;
  use crate::environment_selection::TurnEnvironmentSnapshot;
-@@ -232,8 +235,15 @@ impl Session {
-         self.reconcile_mcp_runtime().await;
+@@ -238,11 +241,18 @@ impl Session {
+             .await;
      }
  
 -    /// Reconcile pending state under the session permit.
--    async fn reconcile_mcp_runtime(self: &Arc<Self>) {
 +    /// Reconcile pending state under the session permit. Returns false when publication fails
 +    /// or keeps invalidating itself past the bounded publication rounds.
-+    async fn reconcile_mcp_runtime(self: &Arc<Self>) -> bool {
+     async fn reconcile_mcp_runtime(
+         self: &Arc<Self>,
+         captured_executor_discovery_v2: Option<&[ExecutorCapabilityDiscoveryV2Snapshot]>,
+-    ) {
++    ) -> bool {
 +        // A publication may dirty its own inputs. Allow a small burst per
 +        // round, then a bounded pause before the next round, so a transient
 +        // re-invalidation settles instead of failing the caller's turn on the
@@ -3694,12 +3703,12 @@ index 98fa2132a9..c0bf9c7be7 100644
 +        // the dirty bit intact rather than monopolizing an idle task.
 +        let mut rounds = PublicationRounds::new();
          loop {
-             // Compare and rebuild from current environments, not choices saved for a future turn.
              let environments = self.services.turn_environments.snapshot().await;
-@@ -253,8 +263,14 @@ impl Session {
-                 self.mark_mcp_runtime_dirty(McpRefreshReason::RuntimeAuthChanged);
+             let environment_selections = environments.all_selections();
+@@ -278,8 +288,14 @@ impl Session {
+                     );
+                 }
              }
- 
 -            let Some(mut refresh_invalidation) = self.mcp_refresh.claim(self.thread_id) else {
 -                return;
 +            let mut refresh_invalidation = match rounds.claim(&self.mcp_refresh, self.thread_id) {
@@ -3712,9 +3721,9 @@ index 98fa2132a9..c0bf9c7be7 100644
 +                PublicationClaim::Exhausted => return false,
              };
              let auth = self.services.auth_manager.auth().await;
-             // Capture after claiming the refresh so a new invalidation cannot be consumed
-@@ -305,13 +321,18 @@ impl Session {
-                     executor_capability_discovery_v2.as_deref(),
+             // Keep current MCP authority even when reusing the step's executor inventory.
+@@ -336,13 +352,18 @@ impl Session {
+                     executor_capability_discovery_v2,
                  )
                  .await;
 -            self.publish_mcp_runtime(
@@ -3739,7 +3748,7 @@ index 98fa2132a9..c0bf9c7be7 100644
              refresh_invalidation.published = true;
          }
      }
-@@ -436,7 +457,7 @@ impl Session {
+@@ -468,7 +489,7 @@ impl Session {
              mcp_projection,
              &ready_selected_capability_roots,
              Some(self.mcp_elicitation_reviewer()),
@@ -3748,68 +3757,39 @@ index 98fa2132a9..c0bf9c7be7 100644
          anyhow::ensure!(
              input
                  .mcp_servers
-@@ -469,7 +490,7 @@ impl Session {
-         selected_capability_roots: &[ResolvedSelectedCapabilityRoot],
-         required_servers: &[String],
-         required_plugins: &HashSet<String>,
--    ) -> Arc<codex_mcp::McpBinding> {
-+    ) -> CodexResult<Arc<codex_mcp::McpBinding>> {
-         let ready_selected_capability_roots =
-             Self::ready_selected_capability_roots(selected_capability_roots);
-         if self
-@@ -536,6 +557,38 @@ impl Session {
-             .await;
-             self.refresh_mcp_if_dirty().await;
+@@ -571,15 +592,28 @@ impl Session {
+             self.refresh_mcp_if_dirty_with_discovery_v2(captured_executor_discovery_v2)
+                 .await;
          }
-+        // Keep the refresh publication gate through identity validation and
-+        // binding capture. Existing steps retain their immutable old handles.
 +        let auth = self.services.auth_manager.auth_cached();
-+        let _auth_helper_barrier = if auth
-+            .as_ref()
-+            .and_then(CodexAuth::auth_helper_identity)
-+            .is_some()
-+        {
-+            let guard = self.mcp_refresh.acquire().await.map_err(|_| {
-+                CodexErr::InvalidRequest(
-+                    "ChatGPT auth helper MCP preparation is unavailable".to_string(),
-+                )
-+            })?;
-+            if !self.reconcile_mcp_runtime().await {
+         self.wait_for_apps_tool_refresh().await;
+-        // Keep the binding and its final executor inventory projection together.
++        // Keep the permit through reconciliation, identity validation, and binding capture.
+         let _refresh = self
+             .mcp_refresh
+             .acquire()
+             .await
+             .map_err(|_| CodexErr::TurnAborted)?;
+-        self.reconcile_mcp_runtime(captured_executor_discovery_v2)
+-            .await;
++        let stabilized = self.reconcile_mcp_runtime(captured_executor_discovery_v2).await;
++        if auth.as_ref().and_then(CodexAuth::auth_helper_identity).is_some() {
++            if !stabilized {
 +                return Err(CodexErr::InvalidRequest(
 +                    "ChatGPT auth helper MCP preparation did not stabilize; retry this turn"
 +                        .to_string(),
 +                ));
 +            }
-+            if !self
-+                .services
-+                .mcp_runtime
-+                .current_auth_matches(auth.as_ref())
-+            {
++            if !self.services.mcp_runtime.current_auth_matches(auth.as_ref()) {
 +                return Err(CodexErr::InvalidRequest(
 +                    "ChatGPT auth helper account changed during MCP preparation; no model request was sent".to_string(),
 +                ));
 +            }
-+            Some(guard)
-+        } else {
-+            None
-+        };
-         self.wait_for_apps_tool_refresh().await;
-         if let Some(binding) = self
-             .services
-@@ -547,10 +600,10 @@ impl Session {
-             )
-             .await
-         {
--            return binding;
-+            return Ok(binding);
-         }
-         let config = Arc::new(self.runtime_mcp_config(&turn_context.config).await);
--        Arc::new(codex_mcp::McpBinding::empty(config))
-+        Ok(Arc::new(codex_mcp::McpBinding::empty(config)))
-     }
- 
-     fn discovery_sandbox(
-@@ -1029,13 +1082,18 @@ impl Session {
++        }
+         self.services
+             .mcp_runtime
+             .current_binding_with_requirements(
+@@ -983,13 +1017,18 @@ impl Session {
                  executor_capability_discovery_v2.as_deref(),
              )
              .await;
@@ -3836,7 +3816,7 @@ index 98fa2132a9..c0bf9c7be7 100644
      }
  
 diff --git a/codex-rs/core/src/session/mcp_refresh.rs b/codex-rs/core/src/session/mcp_refresh.rs
-index 5cc6b69110..ab05ce804e 100644
+index 5cc6b69110e9b6ddb90d023dd776be0fd7165d3a..ab05ce804e5ad87722e3d0fd138b79ef9cd98d53 100644
 --- a/codex-rs/core/src/session/mcp_refresh.rs
 +++ b/codex-rs/core/src/session/mcp_refresh.rs
 @@ -4,6 +4,7 @@ use std::collections::BTreeSet;
@@ -3936,7 +3916,7 @@ index 5cc6b69110..ab05ce804e 100644
  pub(super) struct McpRefreshInvalidationGuard<'a> {
      refresh: &'a McpRefresh,
 diff --git a/codex-rs/core/src/session/mcp_refresh_tests.rs b/codex-rs/core/src/session/mcp_refresh_tests.rs
-index 0f6026c3f7..a1443edf03 100644
+index 0f6026c3f78b7986afb7ac09503afa503a9c0985..a1443edf03f75d366e960427d30b6fafd3994a09 100644
 --- a/codex-rs/core/src/session/mcp_refresh_tests.rs
 +++ b/codex-rs/core/src/session/mcp_refresh_tests.rs
 @@ -49,3 +49,103 @@ fn refresh_keeps_concurrent_invalidations_and_restores_unpublished_causes() {
@@ -4044,7 +4024,7 @@ index 0f6026c3f7..a1443edf03 100644
 +    assert!(refresh.is_pending());
 +}
 diff --git a/codex-rs/core/src/session/mcp_runtime.rs b/codex-rs/core/src/session/mcp_runtime.rs
-index 4225dc7833..4371d83ab5 100644
+index 4225dc7833ae6d29bbe73aca555edc1e25299634..4371d83ab5fc94350f9910d497a1f9ce94707eac 100644
 --- a/codex-rs/core/src/session/mcp_runtime.rs
 +++ b/codex-rs/core/src/session/mcp_runtime.rs
 @@ -131,7 +131,7 @@ impl Session {
@@ -4121,10 +4101,10 @@ index 4225dc7833..4371d83ab5 100644
      }
  }
 diff --git a/codex-rs/core/src/session/mod.rs b/codex-rs/core/src/session/mod.rs
-index f20e289f21..3643b8a11c 100644
+index 69b4d67bdffbb97044b5c5a0efdf30ffab0a7013..f234db70bca04f68a91fc6f79c3e14954b6270fa 100644
 --- a/codex-rs/core/src/session/mod.rs
 +++ b/codex-rs/core/src/session/mod.rs
-@@ -288,6 +288,7 @@ mod rollout_budget;
+@@ -289,6 +289,7 @@ mod rollout_budget;
  mod rollout_reconstruction;
  mod sampling_interrupt;
  pub(crate) use sampling_interrupt::SamplingInterrupt;
@@ -4132,7 +4112,7 @@ index f20e289f21..3643b8a11c 100644
  #[allow(clippy::module_inception)]
  pub(crate) mod session;
  pub(crate) mod startup_prewarm;
-@@ -4415,6 +4416,27 @@ impl Session {
+@@ -4382,6 +4383,27 @@ impl Session {
          .await
      }
  
@@ -4160,7 +4140,7 @@ index f20e289f21..3643b8a11c 100644
      /// Captures and retains a step with the required MCP startup dependencies.
      pub(crate) async fn capture_step_context_with_required_mcp_servers(
          self: &Arc<Self>,
-@@ -4429,6 +4451,7 @@ impl Session {
+@@ -4396,6 +4418,7 @@ impl Session {
                  cancellation_token,
                  required_servers,
                  required_plugins,
@@ -4168,7 +4148,7 @@ index f20e289f21..3643b8a11c 100644
              )
              .await?;
          self.set_last_known_step_context(&step_context).await;
-@@ -4447,6 +4470,7 @@ impl Session {
+@@ -4414,6 +4437,7 @@ impl Session {
              cancellation_token,
              /*required_servers*/ &[],
              /*required_plugins*/ &HashSet::new(),
@@ -4176,7 +4156,7 @@ index f20e289f21..3643b8a11c 100644
          )
          .await
      }
-@@ -4468,31 +4492,25 @@ impl Session {
+@@ -4435,35 +4459,26 @@ impl Session {
          reason = "step settings and environments require active_turn then state; cloud snapshots require the catalog publication lock"
      )]
      #[tracing::instrument(name = "step_context.capture", level = "info", skip_all)]
@@ -4194,15 +4174,19 @@ index f20e289f21..3643b8a11c 100644
 -        // Read the step's model and record its environments together so an update cannot split them.
 -        // Match apply_turn_settings and activate_turn_environments: active_turn before state.
 -        // Wait for executor startup below, after releasing both locks.
--        let (mut settings, environments, inherited_environments) = {
+-        let (mut settings, active_collaboration_mode, environments, inherited_environments) = {
 -            let _active = self
 -                .active_turn
 -                .lock()
 -                .or_cancel(cancellation_token)
 -                .await?;
--            let _state = self.state.lock().or_cancel(cancellation_token).await?;
+-            let state = self.state.lock().or_cancel(cancellation_token).await?;
+-            let settings = turn_context.next_step_settings.load_full();
+-            let active_collaboration_mode =
+-                settings.active_collaboration_mode(state.history.reference_context_item_ref());
 -            (
--                turn_context.next_step_settings.load_full(),
+-                settings,
+-                active_collaboration_mode,
 -                self.services.turn_environments.snapshot(),
 -                self.features
 -                    .enabled(Feature::SubagentThreadEnvironments)
@@ -4213,6 +4197,7 @@ index f20e289f21..3643b8a11c 100644
 +            helper_auth,
 +            helper_http_client_factory,
 +            mut settings,
++            active_collaboration_mode,
 +            environments,
 +            inherited_environments,
 +        } = prepared;
@@ -4221,15 +4206,7 @@ index f20e289f21..3643b8a11c 100644
          if self.inherits_root_service_tier(&turn_context.session_source) {
              let root_service_tier = tokio::select! {
                  biased;
-@@ -4652,6 +4670,7 @@ impl Session {
-                     }
-                 },
-             );
-+            let mcp = mcp?;
-             let search = crate::model_search::resolve(
-                 turn_context.as_ref(),
-                 &settings,
-@@ -4789,6 +4808,8 @@ impl Session {
+@@ -4736,6 +4751,8 @@ impl Session {
                  .enabled(Feature::InstantInterrupt)
                  .then(CancellationToken::new),
              realtime: self.conversation.snapshot().await,
@@ -4239,7 +4216,7 @@ index f20e289f21..3643b8a11c 100644
              token_budget,
              session_telemetry,
 diff --git a/codex-rs/core/src/session/step_context.rs b/codex-rs/core/src/session/step_context.rs
-index 6041bf0f46..a5caf06d2b 100644
+index 418df9616d0ddc751c46cd3d1f6f152500428a60..f51df71477530663db5ad99d17b937095cb99ae7 100644
 --- a/codex-rs/core/src/session/step_context.rs
 +++ b/codex-rs/core/src/session/step_context.rs
 @@ -13,6 +13,8 @@ use crate::tools::router::ToolRouter;
@@ -4251,7 +4228,7 @@ index 6041bf0f46..a5caf06d2b 100644
  use codex_mcp::McpBinding;
  use codex_model_provider_info::AMAZON_BEDROCK_PROVIDER_ID;
  use codex_model_provider_info::AMAZON_BEDROCK_RUNTIME_PROVIDER_ID;
-@@ -37,6 +39,10 @@ pub(crate) struct StepContext {
+@@ -40,6 +42,10 @@ pub(crate) struct StepContext {
      pub(crate) preempt: Option<CancellationToken>,
      /// Realtime call activity and instructions captured for this sampling request.
      pub(crate) realtime: RealtimeConversationSnapshot,
@@ -4261,12 +4238,12 @@ index 6041bf0f46..a5caf06d2b 100644
 +    pub(crate) helper_http_client_factory: Option<HttpClientFactory>,
      /// One immutable settings version captured before request preparation.
      pub(crate) settings: Arc<ResolvedStepSettings>,
-     /// Frozen turn preferences resolved against this step's captured model.
+     /// None until the first Plan turn. Carried into replacement context during compaction.
 diff --git a/codex-rs/core/src/session/tests.rs b/codex-rs/core/src/session/tests.rs
-index 4b5e4c93a9..451421372f 100644
+index 96fced467d3a71ae134df167082b576697d0aad8..007b3a7484150d1f2979de1dbffbb5303831308d 100644
 --- a/codex-rs/core/src/session/tests.rs
 +++ b/codex-rs/core/src/session/tests.rs
-@@ -311,6 +311,8 @@ impl StepContext {
+@@ -307,6 +307,8 @@ impl StepContext {
                  .features
                  .enabled(Feature::InstantInterrupt)
                  .then(tokio_util::sync::CancellationToken::new),
@@ -4275,7 +4252,7 @@ index 4b5e4c93a9..451421372f 100644
              token_budget: token_budget::resolve_token_budget(
                  turn.configured_token_budget.as_ref(),
                  turn.use_model_token_budget_defaults,
-@@ -6502,16 +6504,18 @@ async fn mcp_runtime_keeps_local_backend_without_a_selected_local_environment()
+@@ -6272,16 +6274,18 @@ async fn mcp_runtime_keeps_local_backend_without_a_selected_local_environment()
          .await;
      Arc::make_mut(&mut desired.config).prefer_mxc = true;
      desired.environments.environments.clear();
@@ -4304,21 +4281,11 @@ index 4b5e4c93a9..451421372f 100644
      assert_eq!(
          runtime.config.environment_use_mxc,
          HashMap::from([(DEFAULT_MCP_SERVER_ENVIRONMENT_ID.to_string(), cfg!(windows))])
-@@ -9720,7 +9724,8 @@ async fn refresh_mcp_servers_uses_latest_state_for_existing_turns() {
-             /*required_servers*/ &[],
-             /*required_plugins*/ &HashSet::new(),
-         )
--        .await;
-+        .await
-+        .expect("MCP runtime should remain available");
- 
-     let configured_servers = codex_mcp::configured_mcp_servers(new_step.mcp.config());
-     assert_eq!(
 diff --git a/codex-rs/core/src/session/turn.rs b/codex-rs/core/src/session/turn.rs
-index f3b2ec7b14..df1237a717 100644
+index b56e06529673b76c81d8c8b7d64f2e18ed4adf10..0ef547efc194a095b7a08963570b593c611350dc 100644
 --- a/codex-rs/core/src/session/turn.rs
 +++ b/codex-rs/core/src/session/turn.rs
-@@ -2165,6 +2165,18 @@ async fn run_sampling_request(
+@@ -2242,6 +2242,18 @@ async fn run_sampling_request(
                      return Err(err);
                  }
                  CodexErrorDetails::UsageLimitReached(e) => {
@@ -4337,19 +4304,19 @@ index f3b2ec7b14..df1237a717 100644
                      let rate_limits = e.rate_limits.clone();
                      if let Some(rate_limits) = rate_limits {
                          sess.update_rate_limits(&turn_context, *rate_limits).await;
-@@ -3087,6 +3099,11 @@ async fn try_run_sampling_request(
-     } else {
-         None
-     };
+@@ -3154,6 +3166,11 @@ async fn try_run_sampling_request(
+     let mut response_completed = false;
+     let mut includes_reasoning = step_context.settings.model_info.use_responses_lite;
+     let accept_actor_assessments = turn_context.config.guardian_model_provider.is_none();
 +    client_session.set_helper_step_auth(
 +        step_context.helper_auth.clone(),
 +        turn_context.config.enforce_residency.value(),
 +        step_context.helper_http_client_factory.clone(),
 +    );
-     let mut resampling = crate::guardian::ResponseResampling::new(&sess);
      let prompt = Arc::new(prompt);
+     let mut resampling = crate::guardian::ResponseResampling::new(&sess, &prompt);
      let interrupt_at_boundary = SamplingInterrupt::enabled(&turn_context);
-@@ -3155,6 +3172,7 @@ async fn try_run_sampling_request(
+@@ -3222,6 +3239,7 @@ async fn try_run_sampling_request(
          Box<dyn ToolArgumentDiffConsumer>,
      )> = None;
      let mut should_emit_token_count = false;
@@ -4357,7 +4324,7 @@ index f3b2ec7b14..df1237a717 100644
      const MAX_ANALYTICS_TOOL_CALL_IDS_PER_RESPONSE: usize = 256;
      let mut analytics_tool_call_ids = Vec::new();
      let reasoning_effort = step_context
-@@ -3652,6 +3670,17 @@ async fn try_run_sampling_request(
+@@ -3726,6 +3744,17 @@ async fn try_run_sampling_request(
                  includes_reasoning = included;
              }
              ResponseEvent::RateLimits(snapshot) => {
@@ -4375,7 +4342,7 @@ index f3b2ec7b14..df1237a717 100644
                  // Update internal state with latest rate limits, but defer sending until
                  // token usage is available to avoid duplicate TokenCount events.
                  sess.record_rate_limits_info(snapshot).await;
-@@ -3925,6 +3954,15 @@ async fn try_run_sampling_request(
+@@ -3998,6 +4027,15 @@ async fn try_run_sampling_request(
          *unfinished_plan_id = state.plan_item_state.unfinished_id();
      }
  
@@ -4391,35 +4358,11 @@ index f3b2ec7b14..df1237a717 100644
      if !in_flight.is_empty() || !completed_tools.is_empty() {
          let _tool_blocking_timing_guard = turn_context
              .turn_timing_state
-diff --git a/codex-rs/core/src/session/turn_start_mcp_tests.rs b/codex-rs/core/src/session/turn_start_mcp_tests.rs
-index c0f4084622..8155af6a8e 100644
---- a/codex-rs/core/src/session/turn_start_mcp_tests.rs
-+++ b/codex-rs/core/src/session/turn_start_mcp_tests.rs
-@@ -64,7 +64,8 @@ async fn step_discovery_reconciles_mcp_skips_prewarm_and_releases_lock_on_cancel
-         .await;
-     session
-         .mcp_runtime_for_step(&prewarm, &[], &[], &HashSet::new())
--        .await;
-+        .await
-+        .expect("prewarm MCP runtime");
-     assert!(recorder.keys.lock().expect("recorded keys").is_empty());
-     let initial_key = recorder.client.cache_key();
- 
-@@ -98,7 +99,8 @@ async fn step_discovery_reconciles_mcp_skips_prewarm_and_releases_lock_on_cancel
-     // Prewarm also skips discovery while a regular turn is preparing a step.
-     session
-         .mcp_runtime_for_step(&prewarm, &[], &[], &HashSet::new())
--        .await;
-+        .await
-+        .expect("prewarm MCP runtime");
-     assert_eq!(recorder.keys.lock().expect("recorded keys").len(), 1);
-     cancellation.cancel();
-     assert!(capture.await.is_err());
 diff --git a/codex-rs/core/src/tools/registry.rs b/codex-rs/core/src/tools/registry.rs
-index 0fb085f522..cf6edd3a2d 100644
+index a491c37e8d9f458bd2db5b1afe16fabb25373ab0..6bf89f71a189abeffc069833db9f994a64d38ce6 100644
 --- a/codex-rs/core/src/tools/registry.rs
 +++ b/codex-rs/core/src/tools/registry.rs
-@@ -1141,7 +1141,21 @@ async fn handle_any_tool(
+@@ -1192,7 +1192,21 @@ async fn handle_any_tool(
      if let Some(state) = call_state {
          let _ = state.handler_started_at.set(Instant::now());
      }
@@ -4444,7 +4387,7 @@ index 0fb085f522..cf6edd3a2d 100644
      let result = AnyToolResult {
 diff --git a/codex-rs/core/tests/suite/auth_helper_plugin_install.rs b/codex-rs/core/tests/suite/auth_helper_plugin_install.rs
 new file mode 100644
-index 0000000000..57471a5c92
+index 0000000000000000000000000000000000000000..57471a5c924c4cda61c534a1418b5e769e9270c5
 --- /dev/null
 +++ b/codex-rs/core/tests/suite/auth_helper_plugin_install.rs
 @@ -0,0 +1,194 @@
@@ -4644,7 +4587,7 @@ index 0000000000..57471a5c92
 +}
 diff --git a/codex-rs/core/tests/suite/helper_step.rs b/codex-rs/core/tests/suite/helper_step.rs
 new file mode 100644
-index 0000000000..656984ccdb
+index 0000000000000000000000000000000000000000..656984ccdb22426f021d66bad75e868c52330ebf
 --- /dev/null
 +++ b/codex-rs/core/tests/suite/helper_step.rs
 @@ -0,0 +1,326 @@
@@ -4975,7 +4918,7 @@ index 0000000000..656984ccdb
 +    Ok(())
 +}
 diff --git a/codex-rs/core/tests/suite/mod.rs b/codex-rs/core/tests/suite/mod.rs
-index 8403ded4a5..7b4aca21ad 100644
+index 8403ded4a5ea02a71119de629e89484ab3a83ed8..7b4aca21ad062638b4ada40cb5b7ed9324eb37f4 100644
 --- a/codex-rs/core/tests/suite/mod.rs
 +++ b/codex-rs/core/tests/suite/mod.rs
 @@ -103,6 +103,8 @@ mod guardian_cached_score;
@@ -4997,7 +4940,7 @@ index 8403ded4a5..7b4aca21ad 100644
  mod hooks;
  #[cfg(not(target_os = "windows"))]
 diff --git a/codex-rs/core/tests/suite/request_plugin_install.rs b/codex-rs/core/tests/suite/request_plugin_install.rs
-index bc28be7c6b..a5554be6c7 100644
+index 212384b255a115ad3426d9ed81fc276b26cafef4..6a6bc5c7f089d783585ddeae448747d4c8d5f86e 100644
 --- a/codex-rs/core/tests/suite/request_plugin_install.rs
 +++ b/codex-rs/core/tests/suite/request_plugin_install.rs
 @@ -134,7 +134,7 @@ fn tool_names(body: &Value) -> Vec<String> {
@@ -5031,7 +4974,7 @@ index bc28be7c6b..a5554be6c7 100644
      elicitation: ElicitationRequestEvent,
      decision: ElicitationAction,
 diff --git a/codex-rs/http-client/src/network_policy.rs b/codex-rs/http-client/src/network_policy.rs
-index b1956bf2b9..c744a16ab4 100644
+index b1956bf2b92416ab8ce0f5c3717f505089c6c050..c744a16ab45841735740ab353a1504151c2ef8bb 100644
 --- a/codex-rs/http-client/src/network_policy.rs
 +++ b/codex-rs/http-client/src/network_policy.rs
 @@ -210,7 +210,9 @@ impl NetworkPolicy {
@@ -5062,7 +5005,7 @@ index b1956bf2b9..c744a16ab4 100644
          self.state
 diff --git a/codex-rs/login/src/auth/auth_helper.rs b/codex-rs/login/src/auth/auth_helper.rs
 new file mode 100644
-index 0000000000..3382c0af60
+index 0000000000000000000000000000000000000000..3382c0af60d3ad8891859ce6e6e9b596585ba501
 --- /dev/null
 +++ b/codex-rs/login/src/auth/auth_helper.rs
 @@ -0,0 +1,565 @@
@@ -5633,7 +5576,7 @@ index 0000000000..3382c0af60
 +mod tests;
 diff --git a/codex-rs/login/src/auth/auth_helper_tests.rs b/codex-rs/login/src/auth/auth_helper_tests.rs
 new file mode 100644
-index 0000000000..beccf25284
+index 0000000000000000000000000000000000000000..beccf25284e1ea4ebe2b5af8dc323a9dbe400651
 --- /dev/null
 +++ b/codex-rs/login/src/auth/auth_helper_tests.rs
 @@ -0,0 +1,748 @@
@@ -6386,7 +6329,7 @@ index 0000000000..beccf25284
 +    );
 +}
 diff --git a/codex-rs/login/src/auth/auth_tests.rs b/codex-rs/login/src/auth/auth_tests.rs
-index 9a3df938f4..b2e3b7f287 100644
+index 9a3df938f4a8d3145fac7efbf2776677ad4f02a9..b2e3b7f287d0ccc580dd3e25dfa07ea6d40cf411 100644
 --- a/codex-rs/login/src/auth/auth_tests.rs
 +++ b/codex-rs/login/src/auth/auth_tests.rs
 @@ -34,6 +34,56 @@ const WORKSPACE_ID_ALLOWED: &str = "123e4567-e89b-42d3-a456-426614174000";
@@ -6479,7 +6422,7 @@ index 9a3df938f4..b2e3b7f287 100644
          auth_credentials_store_mode: AuthCredentialsStoreMode::File,
          keyring_backend_kind: AuthKeyringBackendKind::Direct,
 diff --git a/codex-rs/login/src/auth/default_client.rs b/codex-rs/login/src/auth/default_client.rs
-index 9d8af7f09a..b88fb7bc69 100644
+index 9d8af7f09a8650f4135e3367661dd9a11446d0ae..b88fb7bc69c7511109aaeb86b563d3b5c45ed043 100644
 --- a/codex-rs/login/src/auth/default_client.rs
 +++ b/codex-rs/login/src/auth/default_client.rs
 @@ -278,6 +278,30 @@ pub fn create_client_for_route(
@@ -6531,7 +6474,7 @@ index 9d8af7f09a..b88fb7bc69 100644
      std::env::var("CODEX_SANDBOX").as_deref() == Ok("seatbelt")
  }
 diff --git a/codex-rs/login/src/auth/manager.rs b/codex-rs/login/src/auth/manager.rs
-index 4e8f825ab2..f9f91596a8 100644
+index ee6c5713787395b8c3a1c07a975fd73800276b7a..00d3d8597736618d5a98ea184b0c15610f305a7f 100644
 --- a/codex-rs/login/src/auth/manager.rs
 +++ b/codex-rs/login/src/auth/manager.rs
 @@ -10,6 +10,8 @@ pub use account_grant::AccountOAuthGrantLease;
@@ -7110,7 +7053,7 @@ index 4e8f825ab2..f9f91596a8 100644
          self.inner
              .read()
              .ok()
-@@ -2701,6 +3092,15 @@ impl AuthManager {
+@@ -2707,6 +3098,15 @@ impl AuthManager {
      /// a guarded reload and then refreshes only if the on-disk auth is unchanged.
      #[instrument(level = "trace", skip_all)]
      pub async fn auth(&self) -> Option<CodexAuth> {
@@ -7126,7 +7069,7 @@ index 4e8f825ab2..f9f91596a8 100644
          if self.has_external_auth() {
              self.reload_inner().await.ok()?;
              return self.auth_cached();
-@@ -2719,7 +3119,12 @@ impl AuthManager {
+@@ -2725,7 +3125,12 @@ impl AuthManager {
      /// Refreshes auth, then captures credentials and their account-bound factory together.
      /// The auth read lock prevents an identity change between the two snapshots.
      pub async fn auth_with_http_client_factory(&self) -> Option<(CodexAuth, HttpClientFactory)> {
@@ -7140,7 +7083,7 @@ index 4e8f825ab2..f9f91596a8 100644
          let cached = self.inner.read().ok()?;
          Some((cached.auth.clone()?, self.http_client_factory()))
      }
-@@ -2732,6 +3137,17 @@ impl AuthManager {
+@@ -2738,6 +3143,17 @@ impl AuthManager {
          let Some(auth) = self.auth().await else {
              return Ok(None);
          };
@@ -7158,7 +7101,7 @@ index 4e8f825ab2..f9f91596a8 100644
          if policy == AgentIdentityAuthPolicy::ChatGptAuth && matches!(auth, CodexAuth::Chatgpt(_)) {
              let _bootstrap_permit = self
                  .agent_identity_lock
-@@ -2740,7 +3156,7 @@ impl AuthManager {
+@@ -2746,7 +3162,7 @@ impl AuthManager {
                  .map_err(std::io::Error::other)?;
              let effective_chatgpt_workspaces = self.effective_chatgpt_workspaces();
              let cooldown_key = ManagedChatGptAgentIdentityBinding::from_auth(
@@ -7167,7 +7110,7 @@ index 4e8f825ab2..f9f91596a8 100644
                  effective_chatgpt_workspaces.clone(),
              )
              .and_then(|binding| {
-@@ -3228,11 +3644,20 @@ impl AuthManager {
+@@ -3242,11 +3658,20 @@ impl AuthManager {
          &self,
          external_auth: Arc<dyn ExternalAuth>,
      ) -> Result<(), RefreshTokenError> {
@@ -7189,7 +7132,7 @@ index 4e8f825ab2..f9f91596a8 100644
          self.install_external_auth(external_auth).await
      }
  
-@@ -3253,7 +3678,11 @@ impl AuthManager {
+@@ -3267,7 +3692,11 @@ impl AuthManager {
      }
  
      pub fn clear_external_auth(&self) {
@@ -7202,7 +7145,7 @@ index 4e8f825ab2..f9f91596a8 100644
              return;
          }
          if let Ok(mut external_auth) = self.external_auth.write()
-@@ -3309,6 +3738,12 @@ impl AuthManager {
+@@ -3323,6 +3752,12 @@ impl AuthManager {
          self.external_auth_provider().is_some()
      }
  
@@ -7215,7 +7158,7 @@ index 4e8f825ab2..f9f91596a8 100644
      pub fn is_workload_identity_selected(&self) -> bool {
          self.workload_identity_selected
      }
-@@ -3410,6 +3845,13 @@ impl AuthManager {
+@@ -3424,6 +3859,13 @@ impl AuthManager {
          allowed_auth_modes: Option<Vec<AuthMode>>,
      ) -> Result<Arc<Self>, AuthManagerInitializationError> {
          let external_auth = WorkloadIdentityExternalAuth::from_process_config(&auth_config)?;
@@ -7229,7 +7172,7 @@ index 4e8f825ab2..f9f91596a8 100644
          let mut manager =
              Self::new_from_auth_config(auth_config, enable_codex_api_key_env, allowed_auth_modes)
                  .await;
-@@ -3420,9 +3862,222 @@ impl AuthManager {
+@@ -3434,9 +3876,222 @@ impl AuthManager {
                  .install_external_auth(Arc::new(external_auth))
                  .await?;
          }
@@ -7452,7 +7395,7 @@ index 4e8f825ab2..f9f91596a8 100644
      pub fn unauthorized_recovery(self: &Arc<Self>) -> UnauthorizedRecovery {
          UnauthorizedRecovery::new(Arc::clone(self))
      }
-@@ -3593,12 +4248,42 @@ impl AuthManager {
+@@ -3607,12 +4262,42 @@ impl AuthManager {
          result
      }
  
@@ -7499,7 +7442,7 @@ index 4e8f825ab2..f9f91596a8 100644
          let removed = logout_all_stores(
              &self.codex_home,
              self.auth_credentials_store_mode,
-@@ -3613,6 +4298,9 @@ impl AuthManager {
+@@ -3627,6 +4312,9 @@ impl AuthManager {
  
      pub async fn logout_with_revoke(&self) -> std::io::Result<bool> {
          self.ensure_logout_allowed()?;
@@ -7509,7 +7452,7 @@ index 4e8f825ab2..f9f91596a8 100644
          let auth_dot_json = self
              .auth_cached()
              .and_then(|auth| auth.get_current_auth_json());
-@@ -3633,6 +4321,14 @@ impl AuthManager {
+@@ -3647,6 +4335,14 @@ impl AuthManager {
      }
  
      fn ensure_logout_allowed(&self) -> std::io::Result<()> {
@@ -7524,7 +7467,7 @@ index 4e8f825ab2..f9f91596a8 100644
          if self.workload_identity_selected {
              return Err(std::io::Error::new(
                  std::io::ErrorKind::PermissionDenied,
-@@ -3658,6 +4354,9 @@ impl AuthManager {
+@@ -3672,6 +4368,9 @@ impl AuthManager {
      }
  
      fn proactive_refresh_reason(auth: &CodexAuth) -> Option<RefreshReason> {
@@ -7534,7 +7477,7 @@ index 4e8f825ab2..f9f91596a8 100644
          let chatgpt_auth = match auth {
              CodexAuth::Chatgpt(chatgpt_auth) => chatgpt_auth,
              _ => return None,
-@@ -3747,6 +4446,11 @@ impl AuthManager {
+@@ -3761,6 +4460,11 @@ impl AuthManager {
          tokens: TokenData,
          reason: RefreshReason,
      ) -> Result<(), RefreshTokenError> {
@@ -7546,7 +7489,7 @@ index 4e8f825ab2..f9f91596a8 100644
          let endpoint = refresh_token_endpoint(tokens.oauth_provenance.as_ref());
          let client_id = tokens
              .oauth_provenance
-@@ -3819,6 +4523,7 @@ impl AuthManager {
+@@ -3833,6 +4537,7 @@ impl AuthManager {
  
  fn auth_config_from(config: &impl AuthManagerConfig) -> AuthConfig {
      AuthConfig {
@@ -7556,7 +7499,7 @@ index 4e8f825ab2..f9f91596a8 100644
          keyring_backend_kind: config.auth_keyring_backend_kind(),
 diff --git a/codex-rs/login/src/auth/manager/application_network_refresh_tests.rs b/codex-rs/login/src/auth/manager/application_network_refresh_tests.rs
 new file mode 100644
-index 0000000000..b0e0c1704b
+index 0000000000000000000000000000000000000000..b0e0c1704bb3183cb19bbf33f3ce626e71057799
 --- /dev/null
 +++ b/codex-rs/login/src/auth/manager/application_network_refresh_tests.rs
 @@ -0,0 +1,355 @@
@@ -7916,7 +7859,7 @@ index 0000000000..b0e0c1704b
 +    assert!(!policy.is_available());
 +}
 diff --git a/codex-rs/login/src/auth/manager/workspace_switching_tests.rs b/codex-rs/login/src/auth/manager/workspace_switching_tests.rs
-index f2298a59cf..067e4db4fe 100644
+index f2298a59cfd781e02221a7b7b7491ab396643ca0..067e4db4fefda4d0bf6164c82f7c47d5d38bbc9f 100644
 --- a/codex-rs/login/src/auth/manager/workspace_switching_tests.rs
 +++ b/codex-rs/login/src/auth/manager/workspace_switching_tests.rs
 @@ -91,6 +91,7 @@ async fn workspace_switch_preserves_login_and_survives_reload() -> anyhow::Resul
@@ -7928,7 +7871,7 @@ index f2298a59cf..067e4db4fe 100644
          auth_credentials_store_mode: AuthCredentialsStoreMode::File,
          keyring_backend_kind: AuthKeyringBackendKind::default(),
 diff --git a/codex-rs/login/src/auth/mod.rs b/codex-rs/login/src/auth/mod.rs
-index 7ea499ff3c..815ec60c40 100644
+index 7ea499ff3c6434e25699f377854a92012c91a4ba..815ec60c40ffbc37e8c563b0b820fdaed0a87224 100644
 --- a/codex-rs/login/src/auth/mod.rs
 +++ b/codex-rs/login/src/auth/mod.rs
 @@ -13,12 +13,17 @@ mod storage;
@@ -7950,7 +7893,7 @@ index 7ea499ff3c..815ec60c40 100644
  pub use bedrock_access_keys::login_with_bedrock_access_keys;
  pub use bedrock_api_key::BedrockApiKeyAuth;
 diff --git a/codex-rs/login/src/auth/workload_identity_tests.rs b/codex-rs/login/src/auth/workload_identity_tests.rs
-index adcfc458ce..188af2424a 100644
+index adcfc458ce9bf888c64e39c3057c0d97b32ae1b8..188af2424ae7a524e0ebfdedd6079c68e25888f7 100644
 --- a/codex-rs/login/src/auth/workload_identity_tests.rs
 +++ b/codex-rs/login/src/auth/workload_identity_tests.rs
 @@ -771,6 +771,7 @@ async fn resolved_product_obeys_login_and_workspace_restrictions() {
@@ -7962,7 +7905,7 @@ index adcfc458ce..188af2424a 100644
              /*enable_codex_api_key_env*/ false,
          )
 diff --git a/codex-rs/login/src/device_code_auth.rs b/codex-rs/login/src/device_code_auth.rs
-index 14a8e57c2c..c875b231ec 100644
+index 14a8e57c2cb5c2a24aa6fe8df003a6e3e8b438e1..c875b231ec04956a212d1f3a2dcb6d13cc0afde9 100644
 --- a/codex-rs/login/src/device_code_auth.rs
 +++ b/codex-rs/login/src/device_code_auth.rs
 @@ -223,7 +223,12 @@ pub async fn complete_device_code_login(
@@ -7980,7 +7923,7 @@ index 14a8e57c2c..c875b231ec 100644
  
  pub async fn run_device_code_login(opts: ServerOptions) -> std::io::Result<()> {
 diff --git a/codex-rs/login/src/outbound_proxy.rs b/codex-rs/login/src/outbound_proxy.rs
-index 02e6b47baf..a2db414de8 100644
+index 02e6b47bafe195e4d30a5351a9a77b9ea8d5b572..a2db414de88d585e5ea3264e6401a1a5dc40bb77 100644
 --- a/codex-rs/login/src/outbound_proxy.rs
 +++ b/codex-rs/login/src/outbound_proxy.rs
 @@ -36,6 +36,12 @@ impl AuthRouteConfig {
@@ -7997,7 +7940,7 @@ index 02e6b47baf..a2db414de8 100644
          if self.local_bootstrap_factory.is_none() {
              return self.http_client_factory.clone();
 diff --git a/codex-rs/login/src/server.rs b/codex-rs/login/src/server.rs
-index 98295d8cf8..2bdc7b3988 100644
+index 98295d8cf86be2fa2f67c37f150eff888fc1b47e..2bdc7b3988cca5901aac4f9026d293f82bf7beb3 100644
 --- a/codex-rs/login/src/server.rs
 +++ b/codex-rs/login/src/server.rs
 @@ -87,6 +87,7 @@ static LOGIN_ERROR_PAGE_TEMPLATE: LazyLock<Template> = LazyLock::new(|| {
@@ -8198,7 +8141,7 @@ index 98295d8cf8..2bdc7b3988 100644
      message: &str,
      kind: io::ErrorKind,
 diff --git a/codex-rs/login/src/test_support.rs b/codex-rs/login/src/test_support.rs
-index 09d6964d9b..6690890582 100644
+index 09d6964d9ba6978a9e7f82c603998bd86d2ddc31..6690890582630aab48ab0ed9fdbed9210ba8a7b1 100644
 --- a/codex-rs/login/src/test_support.rs
 +++ b/codex-rs/login/src/test_support.rs
 @@ -42,6 +42,12 @@ pub async fn auth_manager_with_agent_identity() -> std::io::Result<Arc<AuthManag
@@ -8215,7 +8158,7 @@ index 09d6964d9b..6690890582 100644
  pub fn transport_default_auth_route_config() -> AuthRouteConfig {
      AuthRouteConfig::from_http_client_factory(HttpClientFactory::new(
 diff --git a/codex-rs/login/tests/suite/login_server_e2e.rs b/codex-rs/login/tests/suite/login_server_e2e.rs
-index 13195803df..3471032be9 100644
+index 13195803df8ac058f682c2ee395c0e13b0af06e4..3471032be988072257e8568a783ffa6ec2ff3a0f 100644
 --- a/codex-rs/login/tests/suite/login_server_e2e.rs
 +++ b/codex-rs/login/tests/suite/login_server_e2e.rs
 @@ -139,6 +139,7 @@ async fn end_to_end_login_flow_persists_auth_json() -> Result<()> {
@@ -8498,7 +8441,7 @@ index 13195803df..3471032be9 100644
 +    Ok(())
 +}
 diff --git a/codex-rs/model-provider/src/auth.rs b/codex-rs/model-provider/src/auth.rs
-index 78c2497907..a294a4e95c 100644
+index 78c24979070c3e4a118ba1345cf2540d367efff5..a294a4e95c5f41820f07cfc562dc0167a115044f 100644
 --- a/codex-rs/model-provider/src/auth.rs
 +++ b/codex-rs/model-provider/src/auth.rs
 @@ -390,12 +390,12 @@ pub(crate) async fn resolve_provider_auth_for_scope(
@@ -8517,7 +8460,7 @@ index 78c2497907..a294a4e95c 100644
      {
          Ok(Some(agent_identity_auth)) => Ok(ResolvedProviderAuth::for_agent_identity(
 diff --git a/codex-rs/model-provider/src/provider.rs b/codex-rs/model-provider/src/provider.rs
-index daf061505e..2acabd38bb 100644
+index daf061505e776c07ead59adcc89aa3338ad5e73a..2acabd38bb9cae63f982d7c728bb5b2e9eb2dc26 100644
 --- a/codex-rs/model-provider/src/provider.rs
 +++ b/codex-rs/model-provider/src/provider.rs
 @@ -214,6 +214,42 @@ pub trait ModelProvider: fmt::Debug + Send + Sync {
@@ -8564,7 +8507,7 @@ index daf061505e..2acabd38bb 100644
      fn account_state(&self) -> ProviderAccountResult;
  
 diff --git a/codex-rs/model-provider/src/request_setup.rs b/codex-rs/model-provider/src/request_setup.rs
-index 2fc3ce4a8d..342e1a061e 100644
+index 2fc3ce4a8d287c9a81b401f7aaa701b7fd5d581e..342e1a061ed5556fb2294a4637305eec899e4449 100644
 --- a/codex-rs/model-provider/src/request_setup.rs
 +++ b/codex-rs/model-provider/src/request_setup.rs
 @@ -18,7 +18,10 @@ use codex_login::AuthManager;
@@ -8619,7 +8562,7 @@ index 2fc3ce4a8d..342e1a061e 100644
          Ok(ReqwestTransport::from_http_client(client))
      }
 diff --git a/codex-rs/protocol/src/account.rs b/codex-rs/protocol/src/account.rs
-index efc4f3b13a..06df7fd447 100644
+index efc4f3b13ac49892958c7bcb779c46a804e14b2d..06df7fd447b58cd33e1675d7240121dab827531d 100644
 --- a/codex-rs/protocol/src/account.rs
 +++ b/codex-rs/protocol/src/account.rs
 @@ -91,6 +91,13 @@ impl PlanType {
@@ -8678,10 +8621,10 @@ index efc4f3b13a..06df7fd447 100644
      fn auth_plan_type_converts_to_account_plan_type() {
          assert_eq!(
 diff --git a/codex-rs/thread-manager-sample/src/main.rs b/codex-rs/thread-manager-sample/src/main.rs
-index d6b3187c4b..c473e02356 100644
+index 12fe8317e168e014bc29fab06ffd36529cef83e7..70132717fd83ded82b173315309a4ad9e0e3a180 100644
 --- a/codex-rs/thread-manager-sample/src/main.rs
 +++ b/codex-rs/thread-manager-sample/src/main.rs
-@@ -393,6 +393,7 @@ async fn new_config(
+@@ -394,6 +394,7 @@ async fn new_config(
          experimental_thread_store: ThreadStoreConfig::Local,
          forced_chatgpt_workspace_id: auth_config.forced_chatgpt_workspace_id.clone(),
          forced_login_method: auth_config.forced_login_method,
@@ -8690,7 +8633,7 @@ index d6b3187c4b..c473e02356 100644
          web_search_config: None,
          experimental_request_user_input_enabled: true,
 diff --git a/codex-rs/tui/src/app/account_status.rs b/codex-rs/tui/src/app/account_status.rs
-index 944950586a..500cbf8a75 100644
+index 944950586ad2151f1ef9646fd8a675de464c1f88..500cbf8a7596aadd4d21dc313e3250d42ea5b12b 100644
 --- a/codex-rs/tui/src/app/account_status.rs
 +++ b/codex-rs/tui/src/app/account_status.rs
 @@ -6,6 +6,8 @@ use crate::app_event::AppEvent;
@@ -8741,10 +8684,10 @@ index 944950586a..500cbf8a75 100644
          let request_id = Uuid::new_v4();
          self.account_email_request_id = Some(request_id);
 diff --git a/codex-rs/tui/src/app/app_server_events.rs b/codex-rs/tui/src/app/app_server_events.rs
-index ec755c0641..8185945b0e 100644
+index c3801db4d2346aa349b7100f82149052b9beb6fa..bfad65ea7c0ba9cfe00b6d1f7b1d129dcefe7997 100644
 --- a/codex-rs/tui/src/app/app_server_events.rs
 +++ b/codex-rs/tui/src/app/app_server_events.rs
-@@ -292,6 +292,12 @@ impl App {
+@@ -316,6 +316,12 @@ impl App {
              return;
          }
          self.handle_agent_picker_visibility_notification(app_server_client, &notification);
@@ -8757,7 +8700,7 @@ index ec755c0641..8185945b0e 100644
  
          if let ServerNotification::ThreadStarted(started) = &notification
              && let SessionSource::SubAgent(SubAgentSource::ThreadSpawn {
-@@ -450,6 +456,7 @@ impl App {
+@@ -474,6 +480,7 @@ impl App {
                      has_codex_backend_auth,
                  );
                  if self.chat_widget.has_chatgpt_account() {
@@ -8766,7 +8709,7 @@ index ec755c0641..8185945b0e 100644
                      crate::security_setup::prefetch(
                          &self.config,
 diff --git a/codex-rs/tui/src/app/backend_selection.rs b/codex-rs/tui/src/app/backend_selection.rs
-index bd9f2ee8b8..66b293224a 100644
+index bd9f2ee8b8c61bad40d11d5b7e45903e922e777f..66b293224a67e028713117051e4f003b9e695b5e 100644
 --- a/codex-rs/tui/src/app/backend_selection.rs
 +++ b/codex-rs/tui/src/app/backend_selection.rs
 @@ -557,6 +557,9 @@ impl App {
@@ -8780,10 +8723,10 @@ index bd9f2ee8b8..66b293224a 100644
  
      pub(super) async fn cancel_cloud_inventory_refresh(&mut self, session: &AppServerSession) {
 diff --git a/codex-rs/tui/src/app/event_dispatch.rs b/codex-rs/tui/src/app/event_dispatch.rs
-index 8759183f4c..ddf7367b39 100644
+index 3b561614a4b9fddf4da8e0a0ea95b2326781c224..c5ee9edd5d32d6b111859849e6e70f0da4bd9c39 100644
 --- a/codex-rs/tui/src/app/event_dispatch.rs
 +++ b/codex-rs/tui/src/app/event_dispatch.rs
-@@ -1767,6 +1767,9 @@ impl App {
+@@ -1794,6 +1794,9 @@ impl App {
                          elicitation_target: None,
                      });
              }
@@ -8794,10 +8737,10 @@ index 8759183f4c..ddf7367b39 100644
                  if self.account_email_request_id == Some(request_id) {
                      self.account_email_request_id = None;
 diff --git a/codex-rs/tui/src/app/reconnect.rs b/codex-rs/tui/src/app/reconnect.rs
-index c31cf3bde2..a6ae153c2b 100644
+index 197d892217398c7ead5e685913699e42000ce64b..6684cddb10e6a2437ad493cc8d151c7606daac8f 100644
 --- a/codex-rs/tui/src/app/reconnect.rs
 +++ b/codex-rs/tui/src/app/reconnect.rs
-@@ -670,6 +670,7 @@ impl App {
+@@ -682,6 +682,7 @@ impl App {
              matches!(bootstrap.auth_mode, Some(TelemetryAuthMode::Chatgpt)),
          );
          if self.chat_widget.has_chatgpt_account() {
@@ -8806,10 +8749,10 @@ index c31cf3bde2..a6ae153c2b 100644
                  &self.config,
                  app_server,
 diff --git a/codex-rs/tui/src/app/startup.rs b/codex-rs/tui/src/app/startup.rs
-index c31d25d9a6..25a683de9d 100644
+index af343e7a62666ec02098d85f6d5375d88e7ec764..0bde2920af5ca29d8436bec2bda07312b15616ad 100644
 --- a/codex-rs/tui/src/app/startup.rs
 +++ b/codex-rs/tui/src/app/startup.rs
-@@ -1325,6 +1325,7 @@ See the Codex keymap documentation for supported actions and examples."
+@@ -1326,6 +1326,7 @@ See the Codex keymap documentation for supported actions and examples."
          // already has data and available reset credits can be surfaced, without
          // delaying the initial frame render.
          if requires_openai_auth && has_chatgpt_account {
@@ -8818,7 +8761,7 @@ index c31d25d9a6..25a683de9d 100644
                  &app.config,
                  &app_server,
 diff --git a/codex-rs/tui/src/app_event.rs b/codex-rs/tui/src/app_event.rs
-index 3fbcd34487..e2287fee62 100644
+index 6990ef1bf07abed5a80aed6a69ae7347e982c4ee..fb30ebe8e0a30da8812ac60fc6a07670dc8efcc0 100644
 --- a/codex-rs/tui/src/app_event.rs
 +++ b/codex-rs/tui/src/app_event.rs
 @@ -357,6 +357,12 @@ impl CapturedSideWork {
@@ -8835,7 +8778,7 @@ index 3fbcd34487..e2287fee62 100644
          request_id: uuid::Uuid,
          email: Option<String>,
 diff --git a/codex-rs/tui/src/bottom_pane/chat_composer.rs b/codex-rs/tui/src/bottom_pane/chat_composer.rs
-index 7d2181769e..e000a67d1b 100644
+index daa92490fd01a45de2e1fcf5b74bcb3c58887e28..7161f4c586dcd3f41b6acfce9871f01342280f0a 100644
 --- a/codex-rs/tui/src/bottom_pane/chat_composer.rs
 +++ b/codex-rs/tui/src/bottom_pane/chat_composer.rs
 @@ -830,6 +830,7 @@ impl ChatComposer {
@@ -8847,7 +8790,7 @@ index 7d2181769e..e000a67d1b 100644
                  external_editor_key: default_keymap
                      .primary_hint(KeymapContext::Global, "open_external_editor"),
 diff --git a/codex-rs/tui/src/bottom_pane/chat_composer/footer_state.rs b/codex-rs/tui/src/bottom_pane/chat_composer/footer_state.rs
-index 070a02304d..95fb20443a 100644
+index 070a02304d53980e6cf39a24ce91ef1431d37097..95fb20443af8c59ae811c695668e773602935371 100644
 --- a/codex-rs/tui/src/bottom_pane/chat_composer/footer_state.rs
 +++ b/codex-rs/tui/src/bottom_pane/chat_composer/footer_state.rs
 @@ -446,6 +446,8 @@ pub(super) struct FooterState {
@@ -8860,7 +8803,7 @@ index 070a02304d..95fb20443a 100644
      pub(super) external_editor_key: Option<ShortcutHint>,
      pub(super) show_transcript_key: Option<ShortcutHint>,
 diff --git a/codex-rs/tui/src/bottom_pane/chat_composer/passive_hints.rs b/codex-rs/tui/src/bottom_pane/chat_composer/passive_hints.rs
-index 51ce6f3fec..cb36c1e9d8 100644
+index 51ce6f3fecfa475a18d8c792c51ab5a9f325a4f4..cb36c1e9d8a27f61c235a0475e7b773caf4de96c 100644
 --- a/codex-rs/tui/src/bottom_pane/chat_composer/passive_hints.rs
 +++ b/codex-rs/tui/src/bottom_pane/chat_composer/passive_hints.rs
 @@ -26,6 +26,7 @@ enum Kind {
@@ -8924,7 +8867,7 @@ index 51ce6f3fec..cb36c1e9d8 100644
              hints.add(
                  Ide,
 diff --git a/codex-rs/tui/src/bottom_pane/chat_composer/status_surface.rs b/codex-rs/tui/src/bottom_pane/chat_composer/status_surface.rs
-index 0010c7af28..1e9ae8ca4e 100644
+index 0010c7af28606261c01536cb1f6b4fae7e3e9ea7..1e9ae8ca4e78b0e069df73d6b53c7449a637dcab 100644
 --- a/codex-rs/tui/src/bottom_pane/chat_composer/status_surface.rs
 +++ b/codex-rs/tui/src/bottom_pane/chat_composer/status_surface.rs
 @@ -61,6 +61,14 @@ impl ChatComposer {
@@ -8943,7 +8886,7 @@ index 0010c7af28..1e9ae8ca4e 100644
          if self.footer.side_conversation_context_label == label {
              return false;
 diff --git a/codex-rs/tui/src/bottom_pane/chat_composer/status_surface_tests.rs b/codex-rs/tui/src/bottom_pane/chat_composer/status_surface_tests.rs
-index 0466015f8d..7c6be909ba 100644
+index 0466015f8d55a583d221e887b8773a78da7d2b6c..7c6be909ba6dd8dc2e5315b129085aa66a79bae3 100644
 --- a/codex-rs/tui/src/bottom_pane/chat_composer/status_surface_tests.rs
 +++ b/codex-rs/tui/src/bottom_pane/chat_composer/status_surface_tests.rs
 @@ -856,6 +856,28 @@ fn footer_layout_in_fullscreen_and_scrollback() {
@@ -8976,7 +8919,7 @@ index 0466015f8d..7c6be909ba 100644
  fn active_side_action_keeps_plan_expanded_on_the_other_row() {
      let mut composer = composer();
 diff --git a/codex-rs/tui/src/bottom_pane/mod.rs b/codex-rs/tui/src/bottom_pane/mod.rs
-index 47d095c61d..55ba9c6ab0 100644
+index 47d095c61d1ee7b317ccefe6cb3994301cb87145..55ba9c6ab0bd91824fabac3b0bae2ecb4c7dac0a 100644
 --- a/codex-rs/tui/src/bottom_pane/mod.rs
 +++ b/codex-rs/tui/src/bottom_pane/mod.rs
 @@ -2710,6 +2710,13 @@ impl BottomPane {
@@ -8994,7 +8937,7 @@ index 47d095c61d..55ba9c6ab0 100644
  
  struct ChatComposerPresentation<'a> {
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
-index 450a2c7af5..ea0686e21a 100644
+index 450a2c7af5df3fa71f1be1b47d86ac87bcb9de3c..ea0686e21a52f85502aa9bee852ba29f38a44714 100644
 --- a/codex-rs/tui/src/chatwidget.rs
 +++ b/codex-rs/tui/src/chatwidget.rs
 @@ -626,6 +626,9 @@ pub(crate) struct ChatWidget {
@@ -9008,7 +8951,7 @@ index 450a2c7af5..ea0686e21a 100644
      pub(crate) composer_images: Option<crate::transcript_image::composer::ComposerImages>,
      pub(crate) rendered_selection: std::cell::RefCell<crate::rendered_selection::RenderedSelection>,
 diff --git a/codex-rs/tui/src/chatwidget/backend_banners.rs b/codex-rs/tui/src/chatwidget/backend_banners.rs
-index 1bff1eaf56..207c623d7e 100644
+index 1bff1eaf562b61abfe886c89c2fd94f06c5bbbe1..207c623d7e5e80eb76cc98ba42740e148b4914ad 100644
 --- a/codex-rs/tui/src/chatwidget/backend_banners.rs
 +++ b/codex-rs/tui/src/chatwidget/backend_banners.rs
 @@ -297,6 +297,8 @@ impl ChatWidget {
@@ -9021,7 +8964,7 @@ index 1bff1eaf56..207c623d7e 100644
          // The task list can use a different local provider from the chat whose quota it inherits.
          self.inherited_quota_provider = Some(previous.quota_provider_id().to_owned());
 diff --git a/codex-rs/tui/src/chatwidget/constructor.rs b/codex-rs/tui/src/chatwidget/constructor.rs
-index ff97b0f3ba..a570e2fc88 100644
+index ff97b0f3ba2df2c77bdf984983d3e94a838a5098..a570e2fc88b9234a99c36362425823518a0fc944 100644
 --- a/codex-rs/tui/src/chatwidget/constructor.rs
 +++ b/codex-rs/tui/src/chatwidget/constructor.rs
 @@ -196,6 +196,8 @@ impl ChatWidget {
@@ -9034,7 +8977,7 @@ index ff97b0f3ba..a570e2fc88 100644
              composer_images: None,
              rendered_selection: Default::default(),
 diff --git a/codex-rs/tui/src/chatwidget/settings.rs b/codex-rs/tui/src/chatwidget/settings.rs
-index 59dc81e1ca..a31eb98410 100644
+index 59dc81e1cad07bdcf4d7d55dbd4aeb8fb1bc52cf..a31eb9841015d75b64b2855017b8c83f4d8828a5 100644
 --- a/codex-rs/tui/src/chatwidget/settings.rs
 +++ b/codex-rs/tui/src/chatwidget/settings.rs
 @@ -237,6 +237,28 @@ impl ChatWidget {
@@ -9076,7 +9019,7 @@ index 59dc81e1ca..a31eb98410 100644
          self.input_queue.rate_limit_recovery_pending = false;
          self.add_credits_nudge_email_in_flight = None;
 diff --git a/codex-rs/tui/src/chatwidget/tests/backend_banners_tests.rs b/codex-rs/tui/src/chatwidget/tests/backend_banners_tests.rs
-index 1f6b4d0fcc..9f35a7fbe7 100644
+index 1f6b4d0fccaaee1c2c90f805cd98ba23c69f3adb..9f35a7fbe7960ce981d2f40ab79cbf84cd3fb8ec 100644
 --- a/codex-rs/tui/src/chatwidget/tests/backend_banners_tests.rs
 +++ b/codex-rs/tui/src/chatwidget/tests/backend_banners_tests.rs
 @@ -436,3 +436,26 @@ async fn backend_banner_changed_remedy_keeps_fallback_until_applicable_replaceme
