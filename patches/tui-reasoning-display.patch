@@ -1,8 +1,8 @@
 diff --git a/codex-rs/config/src/types.rs b/codex-rs/config/src/types.rs
-index ec5d83ad73..310888cfb7 100644
+index 8ed2316946..f348debf42 100644
 --- a/codex-rs/config/src/types.rs
 +++ b/codex-rs/config/src/types.rs
-@@ -981,6 +981,19 @@ pub enum BuiltinStatusLine {
+@@ -995,6 +995,19 @@ pub enum BuiltinStatusLine {
      Default,
  }
  
@@ -22,7 +22,7 @@ index ec5d83ad73..310888cfb7 100644
  /// Collection of settings that are specific to the TUI.
  #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default, JsonSchema)]
  #[schemars(deny_unknown_fields)]
-@@ -1044,6 +1057,12 @@ pub struct Tui {
+@@ -1063,6 +1076,12 @@ pub struct Tui {
      #[serde(default)]
      pub raw_output_mode: bool,
  
@@ -36,10 +36,10 @@ index ec5d83ad73..310888cfb7 100644
      ///
      /// When set to `"plan"`, the TUI launches in Plan mode instead of the
 diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index afea7624da..1c5b48dfc3 100644
+index 21b39dd758..eeee1df687 100644
 --- a/codex-rs/core/config.schema.json
 +++ b/codex-rs/core/config.schema.json
-@@ -5900,6 +5900,15 @@
+@@ -6018,6 +6018,15 @@
            "description": "Start the TUI in raw scrollback mode for copy-friendly transcript output. Defaults to `false`.",
            "type": "boolean"
          },
@@ -55,7 +55,7 @@ index afea7624da..1c5b48dfc3 100644
          "rendering": {
            "allOf": [
              {
-@@ -7352,6 +7361,32 @@
+@@ -7470,6 +7479,32 @@
          }
        ]
      },
@@ -89,7 +89,7 @@ index afea7624da..1c5b48dfc3 100644
        "additionalProperties": false,
        "description": "Optional rich renderers. Disabled renderers preserve the original source.",
 diff --git a/codex-rs/core/src/config/config_tests.rs b/codex-rs/core/src/config/config_tests.rs
-index 9303d6a3b4..3fa101fa34 100644
+index eebf376cc0..b47a62a538 100644
 --- a/codex-rs/core/src/config/config_tests.rs
 +++ b/codex-rs/core/src/config/config_tests.rs
 @@ -70,6 +70,7 @@ use codex_config::types::Tui;
@@ -100,23 +100,23 @@ index 9303d6a3b4..3fa101fa34 100644
  use codex_config::types::WindowsSandboxModeToml;
  use codex_config::types::WindowsToml;
  use codex_exec_server::LOCAL_FS;
-@@ -1474,6 +1475,7 @@ fn config_toml_deserializes_model_availability_nux() {
+@@ -1479,6 +1480,7 @@ fn config_toml_deserializes_model_availability_nux() {
              vim_mode_default: false,
              question_esc_back: true,
              raw_output_mode: false,
 +            reasoning_display: TuiReasoningDisplay::StatusOnly,
              fullscreen_transcript: true,
-             collapse_turn_details: false,
+             collapse_turn_details: true,
              sidebar_width_percent: None,
-@@ -4903,6 +4905,7 @@ fn tui_config_missing_notifications_field_defaults_to_enabled() {
+@@ -4953,6 +4955,7 @@ fn tui_config_missing_notifications_field_defaults_to_enabled() {
              vim_mode_default: false,
              question_esc_back: true,
              raw_output_mode: false,
 +            reasoning_display: TuiReasoningDisplay::StatusOnly,
              fullscreen_transcript: true,
-             collapse_turn_details: false,
+             collapse_turn_details: true,
              sidebar_width_percent: None,
-@@ -4930,6 +4933,82 @@ fn tui_config_missing_notifications_field_defaults_to_enabled() {
+@@ -4980,6 +4983,82 @@ fn tui_config_missing_notifications_field_defaults_to_enabled() {
      );
  }
  
@@ -200,10 +200,10 @@ index 9303d6a3b4..3fa101fa34 100644
  async fn runtime_config_resolves_disable_paste_burst() -> anyhow::Result<()> {
      for (toml, expected) in [
 diff --git a/codex-rs/core/src/config/mod.rs b/codex-rs/core/src/config/mod.rs
-index 3aaf308551..38e428eaca 100644
+index a1d5ff5437..cc2dec0bf6 100644
 --- a/codex-rs/core/src/config/mod.rs
 +++ b/codex-rs/core/src/config/mod.rs
-@@ -67,6 +67,7 @@ use codex_config::types::ToolSuggestDiscoverable;
+@@ -68,6 +68,7 @@ use codex_config::types::ToolSuggestDiscoverable;
  use codex_config::types::TuiKeymap;
  use codex_config::types::TuiNotificationSettings;
  use codex_config::types::TuiPetAnchor;
@@ -211,7 +211,7 @@ index 3aaf308551..38e428eaca 100644
  use codex_config::types::UriBasedFileOpener;
  use codex_config::types::WindowsSandboxModeToml;
  use codex_core_plugins::PluginLoadOutcome;
-@@ -862,6 +863,10 @@ pub struct Config {
+@@ -880,6 +881,10 @@ pub struct Config {
      /// Start the TUI in raw scrollback mode for copy-friendly transcript output.
      pub tui_raw_output_mode: bool,
  
@@ -222,10 +222,10 @@ index 3aaf308551..38e428eaca 100644
      /// Own the fullscreen transcript when the alternate screen is enabled.
      pub tui_fullscreen_transcript: bool,
      pub tui_collapse_turn_details: bool,
-@@ -5062,6 +5067,11 @@ impl Config {
+@@ -5145,6 +5150,11 @@ impl Config {
                  .map(|t| t.raw_output_mode)
                  .unwrap_or(false),
-             tui_collapse_turn_details: cfg.tui.as_ref().is_some_and(|tui| tui.collapse_turn_details),
+             tui_collapse_turn_details: cfg.tui.as_ref().is_none_or(|tui| tui.collapse_turn_details),
 +            tui_reasoning_display: cfg
 +                .tui
 +                .as_ref()
@@ -235,10 +235,10 @@ index 3aaf308551..38e428eaca 100644
                  .tui
                  .as_ref()
 diff --git a/codex-rs/thread-manager-sample/src/main.rs b/codex-rs/thread-manager-sample/src/main.rs
-index c473e02356..6bcb504245 100644
+index ca374e2d0b..6ac7f4a67b 100644
 --- a/codex-rs/thread-manager-sample/src/main.rs
 +++ b/codex-rs/thread-manager-sample/src/main.rs
-@@ -318,6 +318,7 @@ async fn new_config(
+@@ -319,6 +319,7 @@ async fn new_config(
          tui_terminal_title: None,
          tui_theme: None,
          tui_raw_output_mode: false,
@@ -247,10 +247,10 @@ index c473e02356..6bcb504245 100644
          tui_pet: None,
          tui_pet_anchor: TuiPetAnchor::Composer,
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
-index 4cfe131715..c63fad7d46 100644
+index 6cc400385b..e2c511d0cf 100644
 --- a/codex-rs/tui/src/chatwidget.rs
 +++ b/codex-rs/tui/src/chatwidget.rs
-@@ -2070,9 +2070,11 @@ impl ChatWidget {
+@@ -2075,9 +2075,11 @@ impl ChatWidget {
      /// tick are unchanged. Stable sources still require a revision bump when their content changes.
      pub(crate) fn active_cell_transcript_key(&self) -> Option<ActiveCellTranscriptKey> {
          let cell = self.transcript.active_cell.as_ref();
@@ -262,7 +262,7 @@ index 4cfe131715..c63fad7d46 100644
              && self
                  .realtime_conversation
                  .live_transcript_cells()
-@@ -2083,8 +2085,9 @@ impl ChatWidget {
+@@ -2088,8 +2090,9 @@ impl ChatWidget {
          {
              return None;
          }
@@ -273,7 +273,7 @@ index 4cfe131715..c63fad7d46 100644
              rate_limit_reset_hint.map(|cell| cell as &dyn HistoryCell),
          ];
          Some(ActiveCellTranscriptKey {
-@@ -2105,6 +2108,7 @@ impl ChatWidget {
+@@ -2110,6 +2113,7 @@ impl ChatWidget {
                  .unwrap_or(/*default*/ false),
              animation_tick: cell
                  .and_then(|cell| cell.transcript_animation_tick())
@@ -282,10 +282,10 @@ index 4cfe131715..c63fad7d46 100644
          })
      }
 diff --git a/codex-rs/tui/src/chatwidget/input_flow.rs b/codex-rs/tui/src/chatwidget/input_flow.rs
-index 2ad8545119..e41cec70ad 100644
+index 47056b1f97..226c0485e2 100644
 --- a/codex-rs/tui/src/chatwidget/input_flow.rs
 +++ b/codex-rs/tui/src/chatwidget/input_flow.rs
-@@ -77,6 +77,7 @@ impl ChatWidget {
+@@ -78,6 +78,7 @@ impl ChatWidget {
                      // Submitted is emitted when user submits.
                      // Reset any reasoning header only when we are actually submitting a turn.
                      self.reasoning_buffer.clear();
@@ -294,10 +294,10 @@ index 2ad8545119..e41cec70ad 100644
                      self.reasoning_summary_parts.clear();
                      self.set_status_header(String::from("Working"));
 diff --git a/codex-rs/tui/src/chatwidget/protocol.rs b/codex-rs/tui/src/chatwidget/protocol.rs
-index 937c51d31c..a08e56ab73 100644
+index 91eccfe395..2dd17e535f 100644
 --- a/codex-rs/tui/src/chatwidget/protocol.rs
 +++ b/codex-rs/tui/src/chatwidget/protocol.rs
-@@ -187,7 +187,7 @@ impl ChatWidget {
+@@ -207,7 +207,7 @@ impl ChatWidget {
                      )
                      && self.status_state.reasoning_item_id.as_deref() == Some(&notification.item_id)
                  {
@@ -307,10 +307,10 @@ index 937c51d31c..a08e56ab73 100644
              }
              ServerNotification::ReasoningSummaryPartAdded(notification) => {
 diff --git a/codex-rs/tui/src/chatwidget/rendering.rs b/codex-rs/tui/src/chatwidget/rendering.rs
-index a32dca44d7..119fa24ba6 100644
+index b2fd4c2df1..43fb4da0b2 100644
 --- a/codex-rs/tui/src/chatwidget/rendering.rs
 +++ b/codex-rs/tui/src/chatwidget/rendering.rs
-@@ -292,9 +292,10 @@ impl ChatWidget {
+@@ -302,9 +302,10 @@ impl ChatWidget {
          let mut flex = FlexRenderable::new();
          flex.push(/*flex*/ 1, active_cell_renderable);
          for cell in self
@@ -323,7 +323,7 @@ index a32dca44d7..119fa24ba6 100644
              .chain(self.realtime_conversation.live_transcript_cells())
          {
              flex.push(
-@@ -417,6 +418,7 @@ impl ChatWidget {
+@@ -453,6 +454,7 @@ impl ChatWidget {
              .active_cell
              .as_deref()
              .into_iter()
@@ -344,10 +344,10 @@ index 4b7d512f49..2521845020 100644
          let status_details = if can_offer_retry {
              format!("{SAFETY_BUFFERING_HEADER} {SAFETY_BUFFERING_MESSAGE_WITH_RETRY}")
 diff --git a/codex-rs/tui/src/chatwidget/slash_dispatch.rs b/codex-rs/tui/src/chatwidget/slash_dispatch.rs
-index f6e5cd671c..ece24187f4 100644
+index 104e79c4b5..c26d06f5b7 100644
 --- a/codex-rs/tui/src/chatwidget/slash_dispatch.rs
 +++ b/codex-rs/tui/src/chatwidget/slash_dispatch.rs
-@@ -1042,6 +1042,7 @@ impl ChatWidget {
+@@ -1073,6 +1073,7 @@ impl ChatWidget {
                  }
                  if self.is_session_configured() {
                      self.reasoning_buffer.clear();
@@ -356,7 +356,7 @@ index f6e5cd671c..ece24187f4 100644
                      self.reasoning_summary_parts.clear();
                      self.set_status_header(String::from("Working"));
 diff --git a/codex-rs/tui/src/chatwidget/streaming.rs b/codex-rs/tui/src/chatwidget/streaming.rs
-index 88451040f3..3260a45884 100644
+index 15cbe04f11..146d92970e 100644
 --- a/codex-rs/tui/src/chatwidget/streaming.rs
 +++ b/codex-rs/tui/src/chatwidget/streaming.rs
 @@ -8,6 +8,7 @@ use crate::app_event::CapturedSideDisplay;
@@ -367,7 +367,7 @@ index 88451040f3..3260a45884 100644
  
  fn streamed_message_matches_completed(streamed: &str, completed: &str) -> bool {
      streamed == completed || streamed.strip_suffix('\n') == Some(completed)
-@@ -43,10 +44,16 @@ impl ChatWidget {
+@@ -42,10 +43,16 @@ impl ChatWidget {
          self.status_state.reasoning_item_id = Some(id);
          self.reasoning_buffer.clear();
          self.reasoning_summary_parts.clear();
@@ -384,23 +384,18 @@ index 88451040f3..3260a45884 100644
          if self.safety_buffering_is_waiting()
              || self.unified_exec_wait_streak.is_some()
              || self.status_state.compaction.is_some()
-@@ -54,6 +61,15 @@ impl ChatWidget {
+@@ -53,7 +60,9 @@ impl ChatWidget {
          {
              return;
          }
-+        if hidden {
-+            if self.bottom_pane.is_task_running()
-+                || self.status_state.current_status.is_guardian_review()
-+            {
-+                self.status_state.terminal_title_status_kind = TerminalTitleStatusKind::Working;
-+                self.set_status_header(String::from("Working"));
-+            }
-+            return;
+-        self.refresh_reasoning_heading();
++        if !hidden {
++            self.refresh_reasoning_heading();
 +        }
-         self.reasoning_header =
-             latest_summary_line(&self.reasoning_buffer).or(self.reasoning_header.take());
          if let Some(header) = self.reasoning_header.clone() {
-@@ -413,35 +429,59 @@ impl ChatWidget {
+             self.status_state.terminal_title_status_kind = TerminalTitleStatusKind::Thinking;
+             self.set_status_header(header);
+@@ -418,35 +427,59 @@ impl ChatWidget {
          }
      }
  
@@ -470,7 +465,7 @@ index 88451040f3..3260a45884 100644
              // Unified exec waiting should take precedence over reasoning-derived status headers.
              return;
          }
-@@ -479,32 +519,66 @@ impl ChatWidget {
+@@ -484,34 +517,69 @@ impl ChatWidget {
      }
  
      pub(super) fn on_agent_reasoning_final(&mut self) {
@@ -480,22 +475,27 @@ index 88451040f3..3260a45884 100644
              self.reasoning_summary_parts
                  .push(std::mem::take(&mut self.reasoning_buffer));
          }
+-        let item_id = self.status_state.reasoning_item_id.as_deref();
 -        self.reasoning_header = self
 -            .reasoning_summary_parts
 -            .iter()
+-            .enumerate()
 -            .rev()
--            .find_map(|part| latest_summary_line(part))
+-            .find_map(|(index, part)| StatusHeader::from_summary(item_id, index, part))
 -            .or(self.reasoning_header.take());
 +        let display = self.local_settings.tui.reasoning_display;
-+        self.reasoning_header = if display == TuiReasoningDisplay::Hidden {
-+            None
++        if display == TuiReasoningDisplay::Hidden {
++            self.reasoning_header = None;
 +        } else {
-+            self.reasoning_summary_parts
++            let item_id = self.status_state.reasoning_item_id.as_deref();
++            self.reasoning_header = self
++                .reasoning_summary_parts
 +                .iter()
++                .enumerate()
 +                .rev()
-+                .find_map(|part| latest_summary_line(part))
-+                .or(self.reasoning_header.take())
-+        };
++                .find_map(|(index, part)| StatusHeader::from_summary(item_id, index, part))
++                .or(self.reasoning_header.take());
++        }
          if !self.reasoning_summary_parts.is_empty() {
              let reasoning_parts = std::mem::take(&mut self.reasoning_summary_parts);
 -            let mut cell =
@@ -557,7 +557,7 @@ index 88451040f3..3260a45884 100644
              }
          }
          self.reasoning_buffer.clear();
-@@ -515,12 +589,46 @@ impl ChatWidget {
+@@ -522,12 +590,46 @@ impl ChatWidget {
          self.request_redraw();
      }
  
@@ -1365,20 +1365,20 @@ index 0000000000..1c91b23907
 +    assert!(reasoning_cells(take_inserted_cells(&mut rx)).is_empty());
 +}
 diff --git a/codex-rs/tui/src/chatwidget/transcript.rs b/codex-rs/tui/src/chatwidget/transcript.rs
-index 4de5379452..3ffc87e951 100644
+index 3c9b00cdc2..6adc84c41d 100644
 --- a/codex-rs/tui/src/chatwidget/transcript.rs
 +++ b/codex-rs/tui/src/chatwidget/transcript.rs
-@@ -37,6 +37,8 @@ type ReplayedCloudItems = std::collections::HashMap<String, (bool, i64)>;
- #[derive(Default)]
- pub(super) struct TranscriptState {
+@@ -33,6 +33,8 @@ pub(super) struct TranscriptState {
      pub(super) active_cell: Option<Box<dyn HistoryCell>>,
+     /// Background command rows awaiting an exit, even after turn cleanup or /stop.
+     pub(super) pending_command_rows: std::collections::HashSet<String>,
 +    /// A render-only reasoning preview that can coexist with active tool activity.
 +    pub(super) live_reasoning_cell: Option<Box<dyn HistoryCell>>,
      /// Shared retained rows for concurrently running dynamic tools, removed on completion.
      pub(super) dynamic_calls:
          std::collections::HashMap<String, crate::history_cell::DynamicToolCallCell>,
 diff --git a/codex-rs/tui/src/chatwidget/turn_runtime.rs b/codex-rs/tui/src/chatwidget/turn_runtime.rs
-index c27757ec2f..0bac4054ed 100644
+index f9486a72e4..3f14370c75 100644
 --- a/codex-rs/tui/src/chatwidget/turn_runtime.rs
 +++ b/codex-rs/tui/src/chatwidget/turn_runtime.rs
 @@ -117,6 +117,7 @@ impl ChatWidget {
@@ -1411,7 +1411,7 @@ index c27757ec2f..0bac4054ed 100644
          self.flush_interrupt_activity();
          self.finish_dynamic_activity();
 diff --git a/codex-rs/tui/src/history_cell/messages.rs b/codex-rs/tui/src/history_cell/messages.rs
-index 7287cd321e..e283d5abcb 100644
+index 8710029837..11e52bc037 100644
 --- a/codex-rs/tui/src/history_cell/messages.rs
 +++ b/codex-rs/tui/src/history_cell/messages.rs
 @@ -1,5 +1,5 @@
@@ -1421,7 +1421,7 @@ index 7287cd321e..e283d5abcb 100644
  
  use super::markdown_render_cache::MarkdownRenderCache;
  use super::*;
-@@ -902,6 +902,47 @@ pub(crate) fn new_reasoning_summary_block(
+@@ -907,6 +907,47 @@ pub(crate) fn new_reasoning_summary_block(
      ))
  }
  
@@ -1470,10 +1470,10 @@ index 7287cd321e..e283d5abcb 100644
  pub(crate) fn split_reasoning_summary_parts(reasoning_parts: &[String]) -> (String, String) {
      let mut leading_empty_part_header = None;
 diff --git a/codex-rs/tui/src/history_cell/tests.rs b/codex-rs/tui/src/history_cell/tests.rs
-index eb65626440..2f03846bd2 100644
+index 335307a2fd..e31e22a974 100644
 --- a/codex-rs/tui/src/history_cell/tests.rs
 +++ b/codex-rs/tui/src/history_cell/tests.rs
-@@ -2769,6 +2769,8 @@ fn reasoning_summary_block() {
+@@ -2576,6 +2576,8 @@ fn reasoning_summary_block() {
          &test_cwd(),
      );
  
@@ -1482,7 +1482,7 @@ index eb65626440..2f03846bd2 100644
      let rendered_display = render_lines(&cell.display_lines(/*width*/ 80));
      assert_eq!(rendered_display, Vec::<String>::new());
  
-@@ -2776,6 +2778,129 @@ fn reasoning_summary_block() {
+@@ -2583,6 +2585,129 @@ fn reasoning_summary_block() {
      assert_eq!(rendered_transcript, vec!["• Detailed reasoning goes here."]);
  }
  
@@ -1612,20 +1612,8 @@ index eb65626440..2f03846bd2 100644
  #[test]
  fn reasoning_summary_height_matches_wrapped_rendering_for_url_like_content() {
      let summary = "example.test/api/v1/projects/alpha-team/releases/2026-02-17/builds/1234567890/artifacts/reports/performance/summary/detail/with/a/very/long/path/that/keeps/going";
-diff --git a/codex-rs/tui/src/local_settings.rs b/codex-rs/tui/src/local_settings.rs
-index 5622ab8ef4..0cc850c831 100644
---- a/codex-rs/tui/src/local_settings.rs
-+++ b/codex-rs/tui/src/local_settings.rs
-@@ -78,6 +78,7 @@ impl LocalSettings {
-                 vim_mode_default: config.tui_vim_mode_default,
-                 question_esc_back: config.tui_question_esc_back,
-                 raw_output_mode: config.tui_raw_output_mode,
-+                reasoning_display: config.tui_reasoning_display,
-                 fullscreen_transcript: config.tui_fullscreen_transcript,
-                 collapse_turn_details: config.tui_collapse_turn_details,
-                 sidebar_width_percent: config.tui_sidebar_width_percent,
 diff --git a/codex-rs/tui/src/resume_picker.rs b/codex-rs/tui/src/resume_picker.rs
-index 49d4ab9455..9aea43869f 100644
+index 375d2641c0..ea198c1c03 100644
 --- a/codex-rs/tui/src/resume_picker.rs
 +++ b/codex-rs/tui/src/resume_picker.rs
 @@ -29,7 +29,7 @@ use crate::text_formatting::truncate_text;
@@ -1661,7 +1649,7 @@ index 49d4ab9455..9aea43869f 100644
              (!uses_remote_workspace).then(|| config.clone()),
              bg_tx,
          ),
-@@ -917,6 +920,7 @@ fn spawn_app_server_page_loader(
+@@ -918,6 +921,7 @@ fn spawn_app_server_page_loader(
      archive_request_handle: AppServerRequestHandle,
      include_non_interactive: bool,
      raw_reasoning_visibility: RawReasoningVisibility,
@@ -1669,7 +1657,7 @@ index 49d4ab9455..9aea43869f 100644
      config: Option<Config>,
      output: mpsc::UnboundedSender<BackgroundEvent>,
  ) -> PickerBackground {
-@@ -927,6 +931,7 @@ fn spawn_app_server_page_loader(
+@@ -928,6 +932,7 @@ fn spawn_app_server_page_loader(
              archive_request_handle,
              include_non_interactive,
              raw_reasoning_visibility,
@@ -1677,7 +1665,7 @@ index 49d4ab9455..9aea43869f 100644
              config,
          }],
          output,
-@@ -951,6 +956,7 @@ fn spawn_app_server_source(backend: AppServerPickerBackend) -> sources::Source {
+@@ -952,6 +957,7 @@ fn spawn_app_server_source(backend: AppServerPickerBackend) -> sources::Source {
          archive_request_handle,
          include_non_interactive,
          raw_reasoning_visibility,
@@ -1685,7 +1673,7 @@ index 49d4ab9455..9aea43869f 100644
          config,
      } = backend;
      let backend_id = app_server.backend_id();
-@@ -1035,10 +1041,11 @@ fn spawn_app_server_source(backend: AppServerPickerBackend) -> sources::Source {
+@@ -1036,10 +1042,11 @@ fn spawn_app_server_source(backend: AppServerPickerBackend) -> sources::Source {
                      ..
                  } => {
                      tokio::select! {
@@ -1698,7 +1686,7 @@ index 49d4ab9455..9aea43869f 100644
                              config.as_ref(),
                          ) => {
                              let _ = bg_tx.send(BackgroundEvent::Transcript {
-@@ -4491,6 +4498,7 @@ mod tests {
+@@ -4498,6 +4505,7 @@ mod tests {
              request_handle,
              /*include_non_interactive*/ false,
              RawReasoningVisibility::Hidden,

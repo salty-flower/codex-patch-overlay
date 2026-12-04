@@ -1,8 +1,8 @@
 diff --git a/codex-rs/config/src/types.rs b/codex-rs/config/src/types.rs
-index d6d751d04f..b3842a1e61 100644
+index 2892e6f3ef..295907f7d3 100644
 --- a/codex-rs/config/src/types.rs
 +++ b/codex-rs/config/src/types.rs
-@@ -1012,6 +1012,19 @@ pub struct Tui {
+@@ -1031,6 +1031,19 @@ pub struct Tui {
      #[serde(default)]
      pub raw_output_mode: bool,
  
@@ -23,10 +23,10 @@ index d6d751d04f..b3842a1e61 100644
      /// Defaults to `true`; alternate-screen restrictions take precedence.
      #[serde(default = "default_true")]
 diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index 83c6a036ce..018b0a7d8a 100644
+index 777137970f..a182fcd32a 100644
 --- a/codex-rs/core/config.schema.json
 +++ b/codex-rs/core/config.schema.json
-@@ -3209,6 +3209,14 @@
+@@ -3336,6 +3336,14 @@
        ],
        "description": "Selected microphone inputs. Scalars preserve existing single-channel configuration."
      },
@@ -41,10 +41,11 @@ index 83c6a036ce..018b0a7d8a 100644
      "ModelAvailabilityNuxConfig": {
        "additionalProperties": {
          "format": "uint32",
-@@ -5510,6 +5518,15 @@
-           "description": "Deselect read-only transcript or footer text after Copy on select confirms delivery. Editable composer selections remain visible. Defaults to `false` and has no effect when Copy on select is off.",
-           "type": "boolean"
-         },
+@@ -5627,6 +5635,15 @@
+           "default": {},
+           "description": "Preferred saved Cloud environment IDs, indexed by project and local user identity. Read from the user configuration only.",
+           "type": "object"
++          },
 +        "default_collaboration_mode": {
 +          "allOf": [
 +            {
@@ -53,35 +54,34 @@ index 83c6a036ce..018b0a7d8a 100644
 +          ],
 +          "default": null,
 +          "description": "Start the TUI in the specified collaboration mode (plan/default).\n\nWhen set to `\"plan\"`, the TUI launches in Plan mode instead of the default Code mode. Unknown values are rejected during configuration parsing.\n\n```toml [tui] default_collaboration_mode = \"plan\" ```"
-+        },
+         },
          "default_hosts": {
            "additionalProperties": {
-             "additionalProperties": {
 diff --git a/codex-rs/core/src/config/config_tests.rs b/codex-rs/core/src/config/config_tests.rs
-index 8ce48be31a..e199d2f7d1 100644
+index a897d65efe..adc5ff5e7d 100644
 --- a/codex-rs/core/src/config/config_tests.rs
 +++ b/codex-rs/core/src/config/config_tests.rs
-@@ -1459,6 +1459,7 @@ fn config_toml_deserializes_model_availability_nux() {
+@@ -1463,6 +1463,7 @@ fn config_toml_deserializes_model_availability_nux() {
      assert_eq!(
          cfg.tui.expect("tui config should deserialize"),
          Tui {
 +            default_collaboration_mode: None,
              default_hosts: Default::default(),
+             default_cloud_environments: Default::default(),
              notification_settings: TuiNotificationSettings::default(),
-             animations: true,
-@@ -4806,6 +4807,7 @@ fn tui_config_missing_notifications_field_defaults_to_enabled() {
+@@ -4855,6 +4856,7 @@ fn tui_config_missing_notifications_field_defaults_to_enabled() {
      assert_eq!(
          tui,
          Tui {
 +            default_collaboration_mode: None,
              default_hosts: Default::default(),
+             default_cloud_environments: Default::default(),
              notification_settings: TuiNotificationSettings::default(),
-             animations: true,
 diff --git a/codex-rs/core/src/config/mod.rs b/codex-rs/core/src/config/mod.rs
-index e19b60095e..3c031eb691 100644
+index 85647daf79..6b5e5e4c70 100644
 --- a/codex-rs/core/src/config/mod.rs
 +++ b/codex-rs/core/src/config/mod.rs
-@@ -115,6 +115,7 @@ use codex_protocol::MemoryVersion;
+@@ -116,6 +116,7 @@ use codex_protocol::MemoryVersion;
  use codex_protocol::config_types::AltScreenMode;
  use codex_protocol::config_types::AutoCompactTokenLimitScope;
  use codex_protocol::config_types::ForcedLoginMethod;
@@ -89,7 +89,7 @@ index e19b60095e..3c031eb691 100644
  use codex_protocol::config_types::Personality;
  use codex_protocol::config_types::ReasoningSummary;
  use codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
-@@ -877,6 +878,8 @@ pub struct Config {
+@@ -895,6 +896,8 @@ pub struct Config {
      pub tui_right_click_paste: codex_config::types::RightClickPaste,
  
      /// Start the TUI in the specified collaboration mode (plan/default).
@@ -98,7 +98,7 @@ index e19b60095e..3c031eb691 100644
  
      /// Controls whether the TUI uses the terminal's alternate screen buffer.
      ///
-@@ -5024,6 +5027,10 @@ impl Config {
+@@ -5107,6 +5110,10 @@ impl Config {
                  .as_ref()
                  .map(|tui| tui.right_click_paste)
                  .unwrap_or_default(),
@@ -110,10 +110,10 @@ index e19b60095e..3c031eb691 100644
                  .tui
                  .as_ref()
 diff --git a/codex-rs/thread-manager-sample/src/main.rs b/codex-rs/thread-manager-sample/src/main.rs
-index 05b8d8555b..80f888b48b 100644
+index eb92e73572..7ff3d18de8 100644
 --- a/codex-rs/thread-manager-sample/src/main.rs
 +++ b/codex-rs/thread-manager-sample/src/main.rs
-@@ -317,6 +317,7 @@ async fn new_config(
+@@ -318,6 +318,7 @@ async fn new_config(
          tui_terminal_title: None,
          tui_theme: None,
          tui_raw_output_mode: false,
@@ -122,10 +122,10 @@ index 05b8d8555b..80f888b48b 100644
          tui_pet_anchor: TuiPetAnchor::Composer,
          terminal_resize_reflow: TerminalResizeReflowConfig::default(),
 diff --git a/codex-rs/tui/src/chatwidget/settings.rs b/codex-rs/tui/src/chatwidget/settings.rs
-index 81a70ea859..59dc81e1ca 100644
+index 5cced2c4d9..41a6f8be97 100644
 --- a/codex-rs/tui/src/chatwidget/settings.rs
 +++ b/codex-rs/tui/src/chatwidget/settings.rs
-@@ -464,11 +464,14 @@ impl ChatWidget {
+@@ -450,11 +450,14 @@ impl ChatWidget {
      }
  
      pub(super) fn initial_collaboration_mask(
@@ -142,15 +142,3 @@ index 81a70ea859..59dc81e1ca 100644
          if let Some(model_override) = model_override {
              mask.model = Some(model_override.to_string());
          }
-diff --git a/codex-rs/tui/src/local_settings.rs b/codex-rs/tui/src/local_settings.rs
-index 07f23e5488..d3b9bca7df 100644
---- a/codex-rs/tui/src/local_settings.rs
-+++ b/codex-rs/tui/src/local_settings.rs
-@@ -63,6 +63,7 @@ impl LocalSettings {
-                 config.tui_alternate_screen != codex_config::types::AltScreenMode::Never,
-             ),
-             tui: Tui {
-+                default_collaboration_mode: config.tui_default_collaboration_mode,
-                 default_hosts: Default::default(),
-                 notification_settings: config.tui_notifications.clone(),
-                 animations: config.animations,

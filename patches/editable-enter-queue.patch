@@ -1,8 +1,8 @@
 diff --git a/codex-rs/app-server-protocol/schema/json/codex_app_server_protocol.schemas.json b/codex-rs/app-server-protocol/schema/json/codex_app_server_protocol.schemas.json
-index 5fbe83cd17b20db9307cde50b92d643136edc851..8542e2c74b85bc918e6ea3cc88bef2e6c6e030bc 100644
+index c407136679..e23fbbf494 100644
 --- a/codex-rs/app-server-protocol/schema/json/codex_app_server_protocol.schemas.json
 +++ b/codex-rs/app-server-protocol/schema/json/codex_app_server_protocol.schemas.json
-@@ -28594,6 +28594,15 @@
+@@ -28749,6 +28749,15 @@
          "title": "TurnSteerParams",
          "type": "object"
        },
@@ -19,10 +19,10 @@ index 5fbe83cd17b20db9307cde50b92d643136edc851..8542e2c74b85bc918e6ea3cc88bef2e6
          "$schema": "http://json-schema.org/draft-07/schema#",
          "properties": {
 diff --git a/codex-rs/app-server-protocol/schema/json/codex_app_server_protocol.v2.schemas.json b/codex-rs/app-server-protocol/schema/json/codex_app_server_protocol.v2.schemas.json
-index bc970b58189ec457bec375617f598e8bd1c51adf..5bf559ed5b29276d575bcf40910a537dff728025 100644
+index 75f7d4be6e..e08c9e1d34 100644
 --- a/codex-rs/app-server-protocol/schema/json/codex_app_server_protocol.v2.schemas.json
 +++ b/codex-rs/app-server-protocol/schema/json/codex_app_server_protocol.v2.schemas.json
-@@ -26290,6 +26290,15 @@
+@@ -26371,6 +26371,15 @@
        "title": "TurnSteerParams",
        "type": "object"
      },
@@ -40,7 +40,7 @@ index bc970b58189ec457bec375617f598e8bd1c51adf..5bf559ed5b29276d575bcf40910a537d
        "properties": {
 diff --git a/codex-rs/app-server-protocol/schema/typescript/v2/TurnSteerRecallStatus.ts b/codex-rs/app-server-protocol/schema/typescript/v2/TurnSteerRecallStatus.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..245b084ec94182ca84fa4b0888c771e6a2b0dd2e
+index 0000000000..245b084ec9
 --- /dev/null
 +++ b/codex-rs/app-server-protocol/schema/typescript/v2/TurnSteerRecallStatus.ts
 @@ -0,0 +1,5 @@
@@ -50,10 +50,10 @@ index 0000000000000000000000000000000000000000..245b084ec94182ca84fa4b0888c771e6
 +
 +export type TurnSteerRecallStatus = "recalled" | "alreadyRecalled" | "alreadyConsumed" | "notFound";
 diff --git a/codex-rs/app-server-protocol/schema/typescript/v2/index.ts b/codex-rs/app-server-protocol/schema/typescript/v2/index.ts
-index bef410abd2ceea98fb1a51f34e5eb3e44591233d..8344a378725ca1135159556e7dab13dd7334d7f6 100644
+index a26e1c75b0..80e8d57782 100644
 --- a/codex-rs/app-server-protocol/schema/typescript/v2/index.ts
 +++ b/codex-rs/app-server-protocol/schema/typescript/v2/index.ts
-@@ -687,6 +687,7 @@ export type { TurnStartResponse } from "./TurnStartResponse";
+@@ -691,6 +691,7 @@ export type { TurnStartResponse } from "./TurnStartResponse";
  export type { TurnStartedNotification } from "./TurnStartedNotification";
  export type { TurnStatus } from "./TurnStatus";
  export type { TurnSteerParams } from "./TurnSteerParams";
@@ -62,10 +62,10 @@ index bef410abd2ceea98fb1a51f34e5eb3e44591233d..8344a378725ca1135159556e7dab13dd
  export type { TurnToolOutput } from "./TurnToolOutput";
  export type { TurnsPage } from "./TurnsPage";
 diff --git a/codex-rs/app-server-protocol/src/protocol/common.rs b/codex-rs/app-server-protocol/src/protocol/common.rs
-index ade4a0e58cf9e93042085568ed2c7ec0bcea6526..a4918e752f4f5436e0b8b98a3440441daf4c7c6d 100644
+index 9f9349b377..b25c84f283 100644
 --- a/codex-rs/app-server-protocol/src/protocol/common.rs
 +++ b/codex-rs/app-server-protocol/src/protocol/common.rs
-@@ -1157,6 +1157,12 @@ client_request_definitions! {
+@@ -1161,6 +1161,12 @@ client_request_definitions! {
          serialization: thread_id(params.thread_id),
          response: v2::TurnSteerResponse,
      },
@@ -79,7 +79,7 @@ index ade4a0e58cf9e93042085568ed2c7ec0bcea6526..a4918e752f4f5436e0b8b98a3440441d
          params: v2::TurnInterruptParams,
          serialization: thread_id(params.thread_id),
 diff --git a/codex-rs/app-server-protocol/src/protocol/v2/tests.rs b/codex-rs/app-server-protocol/src/protocol/v2/tests.rs
-index 7815dfae7c05a9dda7d4c65e2c50b41b13d5dd68..ab1f4a6d0c18d6a31678675a45076e93dd59bf4b 100644
+index 5c6e9d090a..e27d61dc67 100644
 --- a/codex-rs/app-server-protocol/src/protocol/v2/tests.rs
 +++ b/codex-rs/app-server-protocol/src/protocol/v2/tests.rs
 @@ -2372,6 +2372,42 @@ fn client_request_turn_start_granular_approval_policy_is_marked_experimental() {
@@ -126,7 +126,7 @@ index 7815dfae7c05a9dda7d4c65e2c50b41b13d5dd68..ab1f4a6d0c18d6a31678675a45076e93
  fn mcp_server_elicitation_response_round_trips_rmcp_result() {
      let rmcp_result = rmcp::model::ElicitResult::new(rmcp::model::ElicitationAction::Accept)
 diff --git a/codex-rs/app-server-protocol/src/protocol/v2/turn.rs b/codex-rs/app-server-protocol/src/protocol/v2/turn.rs
-index 2db19fb19edcd4dd0404334fef4d9254a065276c..9209292499aa9dff19e1cf6ab4b952c15611ec8e 100644
+index 2db19fb19e..9209292499 100644
 --- a/codex-rs/app-server-protocol/src/protocol/v2/turn.rs
 +++ b/codex-rs/app-server-protocol/src/protocol/v2/turn.rs
 @@ -368,6 +368,35 @@ pub struct TurnSteerResponse {
@@ -166,10 +166,10 @@ index 2db19fb19edcd4dd0404334fef4d9254a065276c..9209292499aa9dff19e1cf6ab4b952c1
  #[serde(rename_all = "camelCase")]
  #[ts(export_to = "v2/")]
 diff --git a/codex-rs/app-server/src/message_processor.rs b/codex-rs/app-server/src/message_processor.rs
-index 503c41365f8ea116d8e0ff5540a1c5fe25fe9f76..f08bace8abd127b4881811a793a07dd31e15eb18 100644
+index 8071e73bdb..b6aeb4868c 100644
 --- a/codex-rs/app-server/src/message_processor.rs
 +++ b/codex-rs/app-server/src/message_processor.rs
-@@ -1889,6 +1889,11 @@ impl MessageProcessor {
+@@ -1897,6 +1897,11 @@ impl MessageProcessor {
                      .turn_settings_update(&request_id, params)
                      .await
              }
@@ -182,10 +182,10 @@ index 503c41365f8ea116d8e0ff5540a1c5fe25fe9f76..f08bace8abd127b4881811a793a07dd3
                  self.turn_processor
                      .turn_interrupt(&request_id, params)
 diff --git a/codex-rs/app-server/src/request_processors.rs b/codex-rs/app-server/src/request_processors.rs
-index d30ff045a43fee5048180a570af8796e20bd6bba..850516c2f20ecec4d1afb455e48e0ebb138cdb5c 100644
+index 3e9abc5e17..02bb617dea 100644
 --- a/codex-rs/app-server/src/request_processors.rs
 +++ b/codex-rs/app-server/src/request_processors.rs
-@@ -307,6 +307,9 @@ use codex_app_server_protocol::TurnStartParams;
+@@ -306,6 +306,9 @@ use codex_app_server_protocol::TurnStartParams;
  use codex_app_server_protocol::TurnStartResponse;
  use codex_app_server_protocol::TurnStatus;
  use codex_app_server_protocol::TurnSteerParams;
@@ -195,7 +195,7 @@ index d30ff045a43fee5048180a570af8796e20bd6bba..850516c2f20ecec4d1afb455e48e0ebb
  use codex_app_server_protocol::TurnSteerResponse;
  use codex_app_server_protocol::UserInput as V2UserInput;
  use codex_app_server_protocol::WindowsSandboxReadiness;
-@@ -344,6 +347,9 @@ use codex_core::NotSubmittedReason;
+@@ -343,6 +346,9 @@ use codex_core::NotSubmittedReason;
  #[cfg(test)]
  use codex_core::SessionMeta;
  use codex_core::StartThreadOptions;
@@ -206,10 +206,10 @@ index d30ff045a43fee5048180a570af8796e20bd6bba..850516c2f20ecec4d1afb455e48e0ebb
  use codex_core::ThreadConfigSnapshot;
  use codex_core::ThreadManager;
 diff --git a/codex-rs/app-server/src/request_processors/turn_processor.rs b/codex-rs/app-server/src/request_processors/turn_processor.rs
-index 92af920ebffb295f3cad1ee6e183e12cfc4f8b78..d6d4291c3e9d02ebf229d32273ab42adb043371f 100644
+index 67f1cd2173..eb4374d655 100644
 --- a/codex-rs/app-server/src/request_processors/turn_processor.rs
 +++ b/codex-rs/app-server/src/request_processors/turn_processor.rs
-@@ -342,6 +342,16 @@ impl TurnRequestProcessor {
+@@ -360,6 +360,16 @@ impl TurnRequestProcessor {
              .map(|response| Some(response.into()))
      }
  
@@ -226,15 +226,15 @@ index 92af920ebffb295f3cad1ee6e183e12cfc4f8b78..d6d4291c3e9d02ebf229d32273ab42ad
      pub(crate) async fn turn_interrupt(
          &self,
          request_id: &ConnectionRequestId,
-@@ -727,6 +737,7 @@ impl TurnRequestProcessor {
+@@ -771,6 +781,7 @@ impl TurnRequestProcessor {
          let submission = thread
              .start_or_steer_turn(
                  TurnInputRequest::new(input)
 +                    .with_recallable_client_id()
                      .with_thread_settings(thread_settings)
                      .on_start(TurnStartOptions {
-                         turn_trigger: params.turn_trigger,
-@@ -1194,6 +1205,7 @@ impl TurnRequestProcessor {
+                         inferred_workspace_kind,
+@@ -1239,6 +1250,7 @@ impl TurnRequestProcessor {
                      content: mapped_items,
                      client_id: params.client_user_message_id,
                  })
@@ -242,7 +242,7 @@ index 92af920ebffb295f3cad1ee6e183e12cfc4f8b78..d6d4291c3e9d02ebf229d32273ab42ad
                  .with_additional_context(additional_context)
                  .with_responses_metadata(params.responsesapi_client_metadata)
                  .with_responses_metadata_patch(params.responsesapi_client_metadata_patch),
-@@ -1283,6 +1295,11 @@ impl TurnRequestProcessor {
+@@ -1328,6 +1340,11 @@ impl TurnRequestProcessor {
                              TurnSteerRequestError::NoActiveTurn,
                          )),
                      ),
@@ -254,7 +254,7 @@ index 92af920ebffb295f3cad1ee6e183e12cfc4f8b78..d6d4291c3e9d02ebf229d32273ab42ad
                  };
                  let mut error = invalid_request(message);
                  error.data = data;
-@@ -1293,6 +1310,73 @@ impl TurnRequestProcessor {
+@@ -1338,6 +1355,73 @@ impl TurnRequestProcessor {
          Ok(TurnSteerResponse { turn_id })
      }
  
@@ -329,7 +329,7 @@ index 92af920ebffb295f3cad1ee6e183e12cfc4f8b78..d6d4291c3e9d02ebf229d32273ab42ad
          &self,
          request_id: &ConnectionRequestId,
 diff --git a/codex-rs/app-server/tests/suite/v2/turn_steer.rs b/codex-rs/app-server/tests/suite/v2/turn_steer.rs
-index 477497b9c293d1b2f725b2756c5c502c8067cd92..32a2b68348237ac6c1b44128167fb85eec3b93b1 100644
+index 477497b9c2..32a2b68348 100644
 --- a/codex-rs/app-server/tests/suite/v2/turn_steer.rs
 +++ b/codex-rs/app-server/tests/suite/v2/turn_steer.rs
 @@ -2,10 +2,12 @@
@@ -466,7 +466,7 @@ index 477497b9c293d1b2f725b2756c5c502c8067cd92..32a2b68348237ac6c1b44128167fb85e
  async fn turn_steer_requires_active_turn() -> Result<()> {
      let tmp = TempDir::new()?;
 diff --git a/codex-rs/core/src/codex_thread.rs b/codex-rs/core/src/codex_thread.rs
-index b2827673342109324ba7c866a7cda89fcbf93c18..519435370d51283038baf4bcc49f03dc633a27b2 100644
+index 0f5bad9b16..0047df8f5b 100644
 --- a/codex-rs/core/src/codex_thread.rs
 +++ b/codex-rs/core/src/codex_thread.rs
 @@ -72,6 +72,8 @@ use codex_protocol::turn_input::InjectedResponseItem;
@@ -478,7 +478,7 @@ index b2827673342109324ba7c866a7cda89fcbf93c18..519435370d51283038baf4bcc49f03dc
  use codex_protocol::turn_input::SteerSubmission;
  use codex_protocol::turn_input::SuspendTurnOutcome;
  use codex_protocol::turn_input::TurnInput;
-@@ -269,6 +271,7 @@ pub(crate) async fn resolve_client_turn_input(
+@@ -296,6 +298,7 @@ pub(crate) async fn resolve_client_turn_input(
      };
      Ok(TurnInputRequest {
          input,
@@ -486,7 +486,7 @@ index b2827673342109324ba7c866a7cda89fcbf93c18..519435370d51283038baf4bcc49f03dc
          user_item_uuid: request.user_item_uuid,
          user_input_extension_data: request.user_input_extension_data,
          thread_settings: request.thread_settings,
-@@ -802,6 +805,14 @@ impl CodexThread {
+@@ -878,6 +881,14 @@ impl CodexThread {
          }
      }
  
@@ -502,10 +502,10 @@ index b2827673342109324ba7c866a7cda89fcbf93c18..519435370d51283038baf4bcc49f03dc
          &self,
          request: impl Into<WithTurnExtensionData<TurnInputRequest>>,
 diff --git a/codex-rs/core/src/lib.rs b/codex-rs/core/src/lib.rs
-index 6a5e9143af48432cd0635ba4bf1f381318f47023..fe9c047aa48a51e21155fa462e736a346816353f 100644
+index f779002f38..b112b7e5aa 100644
 --- a/codex-rs/core/src/lib.rs
 +++ b/codex-rs/core/src/lib.rs
-@@ -24,6 +24,9 @@ pub use codex_protocol::turn_input::NotSubmittedReason;
+@@ -25,6 +25,9 @@ pub use codex_protocol::turn_input::NotSubmittedReason;
  pub use codex_protocol::turn_input::PromptCacheTtl;
  pub use codex_protocol::turn_input::RecoverTurnRequest;
  pub use codex_protocol::turn_input::StartIfIdleSubmission;
@@ -516,10 +516,10 @@ index 6a5e9143af48432cd0635ba4bf1f381318f47023..fe9c047aa48a51e21155fa462e736a34
  pub use codex_protocol::turn_input::SuspendTurnOutcome;
  pub use codex_protocol::turn_input::TurnInput;
 diff --git a/codex-rs/core/src/session/handlers.rs b/codex-rs/core/src/session/handlers.rs
-index 98633f60ca25065f65ce457cfbb0bb0e3ba74d5d..27f289987ccb775fced037a2f565d55ebd5fb241 100644
+index 7ddcba6dce..55bd7b7c28 100644
 --- a/codex-rs/core/src/session/handlers.rs
 +++ b/codex-rs/core/src/session/handlers.rs
-@@ -754,6 +754,11 @@ pub(super) async fn submission_loop(
+@@ -926,6 +926,11 @@ pub(super) async fn submission_loop(
                      realtime_conversation_list_voices(&sess, sub.id.clone()).await;
                      false
                  }
@@ -532,7 +532,7 @@ index 98633f60ca25065f65ce457cfbb0bb0e3ba74d5d..27f289987ccb775fced037a2f565d55e
                      thread_settings,
                      start_options,
 diff --git a/codex-rs/core/src/session/input_queue.rs b/codex-rs/core/src/session/input_queue.rs
-index 015936ab76bf2d1bdfd89146210051b0015b12ed..e3fe3fca06f61b22e8b2fcb43c7e52b29eb11988 100644
+index bf7d16ff9d..420d4104bb 100644
 --- a/codex-rs/core/src/session/input_queue.rs
 +++ b/codex-rs/core/src/session/input_queue.rs
 @@ -8,11 +8,13 @@ use codex_history::ResponseItemEnvelope;
@@ -572,7 +572,7 @@ index 015936ab76bf2d1bdfd89146210051b0015b12ed..e3fe3fca06f61b22e8b2fcb43c7e52b2
  }
  
  /// Session-scoped pending input storage and active-turn mailbox delivery coordination.
-@@ -482,21 +493,35 @@ impl InputQueue {
+@@ -523,21 +534,35 @@ impl InputQueue {
          turn_state: &Mutex<TurnState>,
          input: Vec<impl Into<InputQueueEntry>>,
      ) {
@@ -609,7 +609,7 @@ index 015936ab76bf2d1bdfd89146210051b0015b12ed..e3fe3fca06f61b22e8b2fcb43c7e52b2
      }
  
      pub(crate) async fn extend_pending_input_for_turn_state(
-@@ -504,15 +529,21 @@ impl InputQueue {
+@@ -545,15 +570,21 @@ impl InputQueue {
          turn_state: &Mutex<TurnState>,
          input: Vec<impl Into<InputQueueEntry>>,
      ) {
@@ -634,7 +634,7 @@ index 015936ab76bf2d1bdfd89146210051b0015b12ed..e3fe3fca06f61b22e8b2fcb43c7e52b2
      }
  
      #[expect(
-@@ -531,7 +562,7 @@ impl InputQueue {
+@@ -572,7 +603,7 @@ impl InputQueue {
                      let accepts_mailbox_delivery =
                          turn_state.accepts_mailbox_delivery_for_current_turn();
                      let pending_input = if accepts_mailbox_delivery {
@@ -643,7 +643,7 @@ index 015936ab76bf2d1bdfd89146210051b0015b12ed..e3fe3fca06f61b22e8b2fcb43c7e52b2
                      } else {
                          Vec::new()
                      };
-@@ -599,6 +630,75 @@ impl TurnInputQueue {
+@@ -640,6 +671,75 @@ impl TurnInputQueue {
              .chain(self.notified_activity)
              .max()
      }
@@ -719,7 +719,7 @@ index 015936ab76bf2d1bdfd89146210051b0015b12ed..e3fe3fca06f61b22e8b2fcb43c7e52b2
  }
  
  #[cfg(test)]
-@@ -970,4 +1070,119 @@ mod tests {
+@@ -1011,4 +1111,119 @@ mod tests {
              .await;
          assert!(input_queue.has_trigger_turn_mailbox_items().await);
      }
@@ -840,10 +840,10 @@ index 015936ab76bf2d1bdfd89146210051b0015b12ed..e3fe3fca06f61b22e8b2fcb43c7e52b2
 +    }
  }
 diff --git a/codex-rs/core/src/session/mod.rs b/codex-rs/core/src/session/mod.rs
-index c7e3b03cd422d3107e7eb46ed3767a73d733015c..69b4d67bdffbb97044b5c5a0efdf30ffab0a7013 100644
+index 0d4be50ea8..b448b906ce 100644
 --- a/codex-rs/core/src/session/mod.rs
 +++ b/codex-rs/core/src/session/mod.rs
-@@ -428,6 +428,8 @@ use codex_protocol::protocol::TokenUsageInfo;
+@@ -432,6 +432,8 @@ use codex_protocol::protocol::TokenUsageInfo;
  use codex_protocol::protocol::TokenUsageRecord;
  use codex_protocol::protocol::TurnModerationMetadataEvent;
  use codex_protocol::protocol::WarningEvent;
@@ -852,7 +852,7 @@ index c7e3b03cd422d3107e7eb46ed3767a73d733015c..69b4d67bdffbb97044b5c5a0efdf30ff
  use codex_protocol::turn_input::TurnInputMode;
  use codex_protocol::turn_input::TurnInputRequest;
  use codex_protocol::turn_input::TurnInputSubmission;
-@@ -1293,6 +1295,19 @@ impl SessionIo {
+@@ -1326,6 +1328,19 @@ impl SessionIo {
          reply_rx.await.unwrap_or(Err(CodexErr::InternalAgentDied))
      }
  
@@ -873,10 +873,10 @@ index c7e3b03cd422d3107e7eb46ed3767a73d733015c..69b4d67bdffbb97044b5c5a0efdf30ff
          &self,
          thread_settings: ThreadSettingsOverrides,
 diff --git a/codex-rs/core/src/session/turn_input.rs b/codex-rs/core/src/session/turn_input.rs
-index 078e2ddd9114f61fa8c46884f57327a3a8889dc6..8e44d8759ae882bf9d3e2096ed3ec52101009b0d 100644
+index e342ce344a..662ea8826d 100644
 --- a/codex-rs/core/src/session/turn_input.rs
 +++ b/codex-rs/core/src/session/turn_input.rs
-@@ -50,6 +50,9 @@ use codex_protocol::protocol::ThreadSettingsOverrides;
+@@ -51,6 +51,9 @@ use codex_protocol::protocol::ThreadSettingsOverrides;
  use codex_protocol::turn_input::AnnotatedResponseItem;
  use codex_protocol::turn_input::NotSubmittedReason;
  use codex_protocol::turn_input::ResponsesApiClientMetadataUpdate;
@@ -886,7 +886,7 @@ index 078e2ddd9114f61fa8c46884f57327a3a8889dc6..8e44d8759ae882bf9d3e2096ed3ec521
  type SubmittedTurnInput = codex_protocol::turn_input::TurnInput<ResolvedUserInput>;
  use codex_protocol::turn_input::TurnInputMode;
  type TurnInputRequest = codex_protocol::turn_input::TurnInputRequest<ResolvedUserInput>;
-@@ -402,6 +405,19 @@ async fn handle_inner(
+@@ -420,6 +423,19 @@ async fn handle_inner(
      result
  }
  
@@ -906,7 +906,7 @@ index 078e2ddd9114f61fa8c46884f57327a3a8889dc6..8e44d8759ae882bf9d3e2096ed3ec521
  #[tracing::instrument(
      name = "codex.turn_input",
      level = "trace",
-@@ -461,6 +477,7 @@ fn user_input_metadata(
+@@ -480,6 +496,7 @@ fn user_input_metadata(
          response_item_uuid: request.user_item_uuid,
          realtime_handoff_id,
          extension_data: request.user_input_extension_data.clone(),
@@ -914,7 +914,7 @@ index 078e2ddd9114f61fa8c46884f57327a3a8889dc6..8e44d8759ae882bf9d3e2096ed3ec521
          ..Default::default()
      }
  }
-@@ -1134,19 +1151,60 @@ impl Session {
+@@ -1165,19 +1182,60 @@ impl Session {
          self.bind_realtime_handoffs_to_turn(std::slice::from_ref(&input), active_turn_id)
              .await;
          self.input_queue
@@ -978,7 +978,7 @@ index 078e2ddd9114f61fa8c46884f57327a3a8889dc6..8e44d8759ae882bf9d3e2096ed3ec521
  
  async fn capture_sender_user_messages(
 diff --git a/codex-rs/core/src/session/turn_input_tests.rs b/codex-rs/core/src/session/turn_input_tests.rs
-index 9fb8e9af692101ae3148c75902f606f372ae651f..c2bab8629e73416c47810f5a6f55d432e80f3725 100644
+index 0c3ff59330..9987dccbeb 100644
 --- a/codex-rs/core/src/session/turn_input_tests.rs
 +++ b/codex-rs/core/src/session/turn_input_tests.rs
 @@ -114,6 +114,179 @@ async fn submit_steer_only(
@@ -1162,10 +1162,10 @@ index 9fb8e9af692101ae3148c75902f606f372ae651f..c2bab8629e73416c47810f5a6f55d432
  #[expect(
      clippy::await_holding_invalid_type,
 diff --git a/codex-rs/protocol/src/protocol.rs b/codex-rs/protocol/src/protocol.rs
-index 35ab5e25ed283b93aeb0bf3195def93aef5d531f..2d8e72572c6b7545e96f4590b30dc1992c48360a 100644
+index 4255f93e05..09893a828a 100644
 --- a/codex-rs/protocol/src/protocol.rs
 +++ b/codex-rs/protocol/src/protocol.rs
-@@ -63,6 +63,8 @@ use crate::request_permissions::RequestPermissionsResponse;
+@@ -64,6 +64,8 @@ use crate::request_permissions::RequestPermissionsResponse;
  use crate::request_user_input::RequestUserInputResponse;
  use crate::response_item_id::OptionalWireItemId;
  use crate::turn_input::CyberAccessProgram;
@@ -1174,7 +1174,7 @@ index 35ab5e25ed283b93aeb0bf3195def93aef5d531f..2d8e72572c6b7545e96f4590b30dc199
  use crate::turn_input::SuspendTurnOutcome;
  use crate::turn_input::TurnInputSubmission;
  use crate::turn_input::TurnStartOptions;
-@@ -805,6 +807,12 @@ pub enum Op {
+@@ -764,6 +766,12 @@ pub enum Op {
      /// Request the list of voices supported by realtime conversation streams.
      RealtimeConversationListVoices,
  
@@ -1187,7 +1187,7 @@ index 35ab5e25ed283b93aeb0bf3195def93aef5d531f..2d8e72572c6b7545e96f4590b30dc199
      /// Resume an interrupted regular turn.
      #[debug("RecoverTurn {{ requested_settings: {thread_settings:?} }}")]
      RecoverTurn {
-@@ -1161,6 +1169,7 @@ impl Op {
+@@ -1134,6 +1142,7 @@ impl Op {
              Self::RealtimeConversationEnd { .. } => "realtime_conversation_end",
              Self::RealtimeConversationDetach { .. } => "realtime_conversation_detach",
              Self::RealtimeConversationListVoices => "realtime_conversation_list_voices",
@@ -1196,7 +1196,7 @@ index 35ab5e25ed283b93aeb0bf3195def93aef5d531f..2d8e72572c6b7545e96f4590b30dc199
              Self::SuspendTurnAndShutdown { .. } => "suspend_turn_and_shutdown",
              Self::ThreadSettings { .. } => "thread_settings",
 diff --git a/codex-rs/protocol/src/turn_input.rs b/codex-rs/protocol/src/turn_input.rs
-index fd58d0eedd0d4bc423bbe813505e21fe7276b1b4..40cf543a4196d12d47ad643e600c58cdf964f233 100644
+index 4a1cfd57dd..40fea2eb88 100644
 --- a/codex-rs/protocol/src/turn_input.rs
 +++ b/codex-rs/protocol/src/turn_input.rs
 @@ -120,6 +120,8 @@ pub struct TurnInputRequest<I = UserInput> {
@@ -1228,7 +1228,7 @@ index fd58d0eedd0d4bc423bbe813505e21fe7276b1b4..40cf543a4196d12d47ad643e600c58cd
      /// Persistent thread settings applied when Core accepts this input.
      ///
      /// Settings are applied for both `Started` and `Steered`. A steered input
-@@ -368,6 +376,33 @@ pub enum SteerSubmission {
+@@ -370,6 +378,33 @@ pub enum SteerSubmission {
      NotSubmitted { reason: NotSubmittedReason },
  }
  
@@ -1262,7 +1262,7 @@ index fd58d0eedd0d4bc423bbe813505e21fe7276b1b4..40cf543a4196d12d47ad643e600c58cd
  /// Why Core did not accept submitted turn input for turn processing.
  #[derive(Clone, Debug, Eq, PartialEq)]
  pub enum NotSubmittedReason {
-@@ -402,4 +437,7 @@ pub enum NotSubmittedReason {
+@@ -404,4 +439,7 @@ pub enum NotSubmittedReason {
  
      /// `start_or_steer_turn` or `steer_turn` reached a steering path with empty user input.
      EmptyInput,
@@ -1271,10 +1271,10 @@ index fd58d0eedd0d4bc423bbe813505e21fe7276b1b4..40cf543a4196d12d47ad643e600c58cd
 +    DuplicateClientUserMessageId { client_id: String },
  }
 diff --git a/codex-rs/tui/src/app/app_server_events.rs b/codex-rs/tui/src/app/app_server_events.rs
-index 40000fd4e4299c6a742a8e31c95af424b4f1d2cc..c3801db4d2346aa349b7100f82149052b9beb6fa 100644
+index 6d6f2f52a6..5f9632789a 100644
 --- a/codex-rs/tui/src/app/app_server_events.rs
 +++ b/codex-rs/tui/src/app/app_server_events.rs
-@@ -552,12 +552,12 @@ impl App {
+@@ -597,12 +597,12 @@ impl App {
                          .into_iter()
                          .chain(self.agents_overview.input_states.get_mut(&thread_id))
                      {
@@ -1292,10 +1292,10 @@ index 40000fd4e4299c6a742a8e31c95af424b4f1d2cc..c3801db4d2346aa349b7100f82149052
                      }
                  }
 diff --git a/codex-rs/tui/src/app/event_dispatch.rs b/codex-rs/tui/src/app/event_dispatch.rs
-index c6a1c362ba8dd454344bcb4aa66afb79a6462561..3b561614a4b9fddf4da8e0a0ea95b2326781c224 100644
+index 105fa0143f..182acef294 100644
 --- a/codex-rs/tui/src/app/event_dispatch.rs
 +++ b/codex-rs/tui/src/app/event_dispatch.rs
-@@ -39,6 +39,31 @@ impl App {
+@@ -61,6 +61,31 @@ impl App {
          Box::pin(self.dispatch_event(tui, app_server, event))
      }
  
@@ -1327,7 +1327,7 @@ index c6a1c362ba8dd454344bcb4aa66afb79a6462561..3b561614a4b9fddf4da8e0a0ea95b232
      #[rustfmt::skip]
      async fn dispatch_event(
          &mut self,
-@@ -132,6 +157,8 @@ impl App {
+@@ -174,6 +199,8 @@ impl App {
                      | AppEvent::BeginThreadSwitchHistoryReplayBuffer
                      | AppEvent::EndInitialHistoryReplayBuffer
                      | AppEvent::FatalExitRequest(_)
@@ -1336,7 +1336,7 @@ index c6a1c362ba8dd454344bcb4aa66afb79a6462561..3b561614a4b9fddf4da8e0a0ea95b232
              )
          {
              return Ok(AppRunControl::Continue);
-@@ -1441,6 +1468,35 @@ impl App {
+@@ -1512,6 +1539,35 @@ impl App {
              AppEvent::FatalExitRequest(message) => {
                  return Ok(AppRunControl::Exit(ExitReason::Fatal(message)));
              }
@@ -1373,10 +1373,10 @@ index c6a1c362ba8dd454344bcb4aa66afb79a6462561..3b561614a4b9fddf4da8e0a0ea95b232
                  self.chat_widget.on_images_prepared(id);
              }
 diff --git a/codex-rs/tui/src/app/tests.rs b/codex-rs/tui/src/app/tests.rs
-index 59c144212fb709c653052656de63411f6cef1786..b2e9ab218998dd7bc8f5263ec15a1f5f20ae9cec 100644
+index 84c5b7f32f..62b3bdb8c9 100644
 --- a/codex-rs/tui/src/app/tests.rs
 +++ b/codex-rs/tui/src/app/tests.rs
-@@ -149,6 +149,7 @@ async fn drain_managed_worktree_start(app: &mut App, server: &mut AppServerSessi
+@@ -151,6 +151,7 @@ async fn drain_managed_worktree_start(app: &mut App, server: &mut AppServerSessi
  use codex_utils_absolute_path::test_support::PathExt;
  
  use crate::chatwidget::ChatWidgetInit;
@@ -1384,7 +1384,7 @@ index 59c144212fb709c653052656de63411f6cef1786..b2e9ab218998dd7bc8f5263ec15a1f5f
  use crate::chatwidget::create_initial_user_message;
  use crate::chatwidget::tests::helpers::normalize_snapshot_paths;
  use crate::chatwidget::tests::helpers::render_bottom_popup;
-@@ -270,6 +271,289 @@ macro_rules! assert_app_snapshot {
+@@ -272,6 +273,289 @@ macro_rules! assert_app_snapshot {
      };
  }
  
@@ -1443,7 +1443,7 @@ index 59c144212fb709c653052656de63411f6cef1786..b2e9ab218998dd7bc8f5263ec15a1f5f
 +                !task.is_finished(),
 +                "recall is still waiting for the server"
 +            );
-+            app.store_active_thread_receiver().await;
++            app.save_active_thread_state().await;
 +            app.agents_overview
 +                .input_states
 +                .insert(owner, input.clone());
@@ -1675,10 +1675,10 @@ index 59c144212fb709c653052656de63411f6cef1786..b2e9ab218998dd7bc8f5263ec15a1f5f
      AbsolutePathBuf::try_from(PathBuf::from(path)).expect("absolute test path")
  }
 diff --git a/codex-rs/tui/src/app/tests/safety_buffering.rs b/codex-rs/tui/src/app/tests/safety_buffering.rs
-index ac682acc326e28c49759d8b3f57fe6e950fd7516..8fbb8355c0869de6b4ce40f43c8b257ad039b0bc 100644
+index 4f68c1baea..4f39944b14 100644
 --- a/codex-rs/tui/src/app/tests/safety_buffering.rs
 +++ b/codex-rs/tui/src/app/tests/safety_buffering.rs
-@@ -527,7 +527,6 @@ stream_max_retries = 0
+@@ -526,7 +526,6 @@ stream_max_retries = 0
          .set_active_turn_id("stale".into());
      app.submit_thread_op(&mut app_server, thread_id, steer)
          .await?;
@@ -1686,7 +1686,7 @@ index ac682acc326e28c49759d8b3f57fe6e950fd7516..8fbb8355c0869de6b4ce40f43c8b257a
      let other_id = ThreadId::from_string(
          &app_test_support::create_fake_rollout(
              app.config.codex_home.as_path(),
-@@ -578,6 +577,27 @@ stream_max_retries = 0
+@@ -577,6 +576,27 @@ stream_max_retries = 0
              .capacity = 0;
      }
      assert_eq!(app.current_displayed_thread_id(), Some(other_id));
@@ -1714,7 +1714,7 @@ index ac682acc326e28c49759d8b3f57fe6e950fd7516..8fbb8355c0869de6b4ce40f43c8b257a
      let mut release_response = Some(release_response);
      loop {
          let event = tokio::time::timeout(
-@@ -613,7 +633,7 @@ stream_max_retries = 0
+@@ -612,7 +632,7 @@ stream_max_retries = 0
                  let _ = release_response.send(());
              } else {
                  assert_eq!(client_id, expected_client_id);
@@ -1724,10 +1724,10 @@ index ac682acc326e28c49759d8b3f57fe6e950fd7516..8fbb8355c0869de6b4ce40f43c8b257a
              }
          }
 diff --git a/codex-rs/tui/src/app/tests/session_lifecycle_requests.rs b/codex-rs/tui/src/app/tests/session_lifecycle_requests.rs
-index 1621cdaa47f1bf7458b047bdb4f8b716891ba628..c4c018a12bcdfeaaf10e0b8628f85c3849409d52 100644
+index 8e4d14aa39..3ba32993b5 100644
 --- a/codex-rs/tui/src/app/tests/session_lifecycle_requests.rs
 +++ b/codex-rs/tui/src/app/tests/session_lifecycle_requests.rs
-@@ -1195,7 +1195,20 @@ async fn daybreak_command_persists_and_confirms_each_selection() -> Result<()> {
+@@ -2325,7 +2325,20 @@ async fn daybreak_command_persists_and_confirms_each_selection() -> Result<()> {
      app.chat_widget
          .handle_key_event(KeyEvent::from(KeyCode::Enter));
      let turn = next_user_turn_op(&mut ops);
@@ -1749,7 +1749,7 @@ index 1621cdaa47f1bf7458b047bdb4f8b716891ba628..c4c018a12bcdfeaaf10e0b8628f85c38
      let Op::UserTurn { model, .. } = &mut unsupported_turn else {
          unreachable!("expected user turn");
      };
-@@ -1208,18 +1221,18 @@ async fn daybreak_command_persists_and_confirms_each_selection() -> Result<()> {
+@@ -2338,18 +2351,18 @@ async fn daybreak_command_persists_and_confirms_each_selection() -> Result<()> {
  
      app.chat_widget
          .set_side_conversation_active(/*active*/ true);
@@ -1771,7 +1771,7 @@ index 1621cdaa47f1bf7458b047bdb4f8b716891ba628..c4c018a12bcdfeaaf10e0b8628f85c38
          .await?;
      let turns = recorded_params(&requests, "turn/start");
      assert_eq!(turns.len(), 3);
-@@ -1229,7 +1242,7 @@ async fn daybreak_command_persists_and_confirms_each_selection() -> Result<()> {
+@@ -2359,7 +2372,7 @@ async fn daybreak_command_persists_and_confirms_each_selection() -> Result<()> {
      app.chat_widget
          .set_feature_enabled(Feature::CliDaybreak, /*enabled*/ false);
      for target in [thread_id, background_thread_id] {
@@ -1780,7 +1780,7 @@ index 1621cdaa47f1bf7458b047bdb4f8b716891ba628..c4c018a12bcdfeaaf10e0b8628f85c38
              .await?;
      }
      let turns = recorded_params(&requests, "turn/start");
-@@ -1302,7 +1315,7 @@ async fn daybreak_command_persists_and_confirms_each_selection() -> Result<()> {
+@@ -2432,7 +2445,7 @@ async fn daybreak_command_persists_and_confirms_each_selection() -> Result<()> {
              api_key_cyber_access_programs,
          );
          app.chat_widget.set_daybreak_enabled(enabled);
@@ -1790,7 +1790,7 @@ index 1621cdaa47f1bf7458b047bdb4f8b716891ba628..c4c018a12bcdfeaaf10e0b8628f85c38
      }
      let turns = recorded_params(&requests, "turn/start");
 diff --git a/codex-rs/tui/src/app_event.rs b/codex-rs/tui/src/app_event.rs
-index b0a75b80bab3c1880d948a99b928fb25c7535f96..6990ef1bf07abed5a80aed6a69ae7347e982c4ee 100644
+index 498c659b48..6bccab8760 100644
 --- a/codex-rs/tui/src/app_event.rs
 +++ b/codex-rs/tui/src/app_event.rs
 @@ -37,6 +37,7 @@ use codex_app_server_protocol::SkillsListResponse;
@@ -1801,7 +1801,7 @@ index b0a75b80bab3c1880d948a99b928fb25c7535f96..6990ef1bf07abed5a80aed6a69ae7347
  use codex_connectors::AppInfo;
  use codex_file_search::FileMatch;
  use codex_message_history::HistoryBatchCursor;
-@@ -595,6 +596,20 @@ pub(crate) enum AppEvent {
+@@ -608,6 +609,20 @@ pub(crate) enum AppEvent {
          prompt: UserMessage,
      },
  
@@ -1823,10 +1823,10 @@ index b0a75b80bab3c1880d948a99b928fb25c7535f96..6990ef1bf07abed5a80aed6a69ae7347
      UserVerificationApproved {
          thread_id: ThreadId,
 diff --git a/codex-rs/tui/src/app_server_session.rs b/codex-rs/tui/src/app_server_session.rs
-index a470453286f58b91078dbc892f65d108d2dcfc91..31c9017593942439461c86a11c86028da4dadccc 100644
+index a568867c80..a3a732864e 100644
 --- a/codex-rs/tui/src/app_server_session.rs
 +++ b/codex-rs/tui/src/app_server_session.rs
-@@ -41,6 +41,7 @@ pub(crate) use side_chat_history::SideChat;
+@@ -42,6 +42,7 @@ pub(crate) use side_chat_history::SideChat;
  pub(crate) use side_chat_history::side_chat_prompt_preview;
  pub(crate) use startup_launch::StartupLaunchChoices;
  
@@ -1834,16 +1834,16 @@ index a470453286f58b91078dbc892f65d108d2dcfc91..31c9017593942439461c86a11c86028d
  use crate::app_event::PermissionProfileSelection;
  use crate::app_event_sender::AppEventSender;
  use crate::bottom_pane::FeedbackAudience;
-@@ -145,6 +146,8 @@ use codex_app_server_protocol::TurnInterruptResponse;
- use codex_app_server_protocol::TurnStartParams;
+@@ -148,6 +149,8 @@ use codex_app_server_protocol::TurnStartParams;
  use codex_app_server_protocol::TurnStartResponse;
+ use codex_app_server_protocol::TurnStatus;
  use codex_app_server_protocol::TurnSteerParams;
 +use codex_app_server_protocol::TurnSteerRecallParams;
 +use codex_app_server_protocol::TurnSteerRecallResponse;
  use codex_app_server_protocol::TurnSteerResponse;
  use codex_app_server_protocol::UserInput;
- use codex_config::ConfigLayerSource;
-@@ -192,6 +195,53 @@ const JSONRPC_METHOD_NOT_FOUND: i64 = -32601;
+ use codex_context_fragments::SideConversationPolicy;
+@@ -195,6 +198,53 @@ const JSONRPC_METHOD_NOT_FOUND: i64 = -32601;
  const JSONRPC_INVALID_PARAMS: i64 = -32602;
  pub(crate) const EXTERNAL_AGENT_CONFIG_IMPORT_IN_PROGRESS_MESSAGE: &str = "A previous external agent import is still running. Wait for it to finish before importing again.";
  const THREAD_SETTINGS_UPDATE_METHOD: &str = "thread/settings/update";
@@ -1897,7 +1897,7 @@ index a470453286f58b91078dbc892f65d108d2dcfc91..31c9017593942439461c86a11c86028d
  
  #[derive(Clone, Copy, Debug, Eq, PartialEq)]
  pub(crate) enum ForkGoalContinuation {
-@@ -2074,6 +2124,37 @@ impl AppServerSession {
+@@ -2226,6 +2276,37 @@ impl AppServerSession {
          }
      }
  
@@ -1936,10 +1936,10 @@ index a470453286f58b91078dbc892f65d108d2dcfc91..31c9017593942439461c86a11c86028d
          &mut self,
          thread_id: ThreadId,
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
-index 12d4a50ad1ecc390ebe572135fee2e0a7bebcfdc..450a2c7af5df3fa71f1be1b47d86ac87bcb9de3c 100644
+index 294592136e..4d1d895795 100644
 --- a/codex-rs/tui/src/chatwidget.rs
 +++ b/codex-rs/tui/src/chatwidget.rs
-@@ -430,6 +430,7 @@ use self::user_messages::MessageDelivery;
+@@ -433,6 +433,7 @@ use self::user_messages::MessageDelivery;
  use self::user_messages::PendingSteer;
  #[cfg(test)]
  use self::user_messages::PendingSteerCompareKey;
@@ -1947,7 +1947,7 @@ index 12d4a50ad1ecc390ebe572135fee2e0a7bebcfdc..450a2c7af5df3fa71f1be1b47d86ac87
  use self::user_messages::QueueDrain;
  use self::user_messages::QueuedUserMessage;
  use self::user_messages::ShellEscapePolicy;
-@@ -1411,15 +1412,22 @@ impl ChatWidget {
+@@ -1418,15 +1419,22 @@ impl ChatWidget {
          let already_rendered = client_id.is_some()
              && self.last_rendered_user_message_client_id.as_deref() == client_id;
          let steers = &mut self.input_queue.pending_steers;
@@ -1976,10 +1976,10 @@ index 12d4a50ad1ecc390ebe572135fee2e0a7bebcfdc..450a2c7af5df3fa71f1be1b47d86ac87
          };
          if let Some(pending) = matching.and_then(|index| steers.remove(index)) {
 diff --git a/codex-rs/tui/src/chatwidget/input_flow.rs b/codex-rs/tui/src/chatwidget/input_flow.rs
-index 76eea79c9d2b312444d4118bd4abcbe040492d15..2ad85451195a33fb08aef53e6a0a07f202fa76a3 100644
+index 318569d331..47056b1f97 100644
 --- a/codex-rs/tui/src/chatwidget/input_flow.rs
 +++ b/codex-rs/tui/src/chatwidget/input_flow.rs
-@@ -216,6 +216,7 @@ impl ChatWidget {
+@@ -217,6 +217,7 @@ impl ChatWidget {
                  && (action == QueuedInputAction::Literal
                      || action == QueuedInputAction::Plain && !user_message.text.starts_with('!')
                      || queued_slash_prompt);
@@ -1987,7 +1987,7 @@ index 76eea79c9d2b312444d4118bd4abcbe040492d15..2ad85451195a33fb08aef53e6a0a07f2
              self.input_queue
                  .queued_user_messages
                  .push_back(QueuedUserMessage {
-@@ -225,6 +226,7 @@ impl ChatWidget {
+@@ -226,6 +227,7 @@ impl ChatWidget {
                      delivery: MessageDelivery::Unsent,
                      pending_pastes,
                      source,
@@ -1995,7 +1995,7 @@ index 76eea79c9d2b312444d4118bd4abcbe040492d15..2ad85451195a33fb08aef53e6a0a07f2
                      not_before: None,
                      schedule_label: None,
                      schedule_target_time: None,
-@@ -389,8 +391,10 @@ impl ChatWidget {
+@@ -392,8 +394,10 @@ impl ChatWidget {
              );
              return;
          };
@@ -2007,7 +2007,7 @@ index 76eea79c9d2b312444d4118bd4abcbe040492d15..2ad85451195a33fb08aef53e6a0a07f2
                  .with_schedule_label(label.clone())
                  .with_schedule_target_time(target_time)
 diff --git a/codex-rs/tui/src/chatwidget/input_queue.rs b/codex-rs/tui/src/chatwidget/input_queue.rs
-index d7d82290b8010321a5c507a9e97ea1ec4a43f67d..31fa209f246a6ecdb0aebc3aa7e8961189d0dbcc 100644
+index bc2141c9f0..0fdd593880 100644
 --- a/codex-rs/tui/src/chatwidget/input_queue.rs
 +++ b/codex-rs/tui/src/chatwidget/input_queue.rs
 @@ -11,6 +11,7 @@ use chrono::Local;
@@ -2027,10 +2027,10 @@ index d7d82290b8010321a5c507a9e97ea1ec4a43f67d..31fa209f246a6ecdb0aebc3aa7e89611
      /// The origin of each rejected steer, kept in lockstep with its message.
      pub(super) rejected_steer_sources: VecDeque<UserMessageSource>,
      /// History records for rejected steers. Slash commands such as `/goal` can
-@@ -61,6 +64,15 @@ pub(super) struct InputQueueState {
-     pub(super) rate_limit_recovery_pending: bool,
+@@ -62,6 +65,15 @@ pub(super) struct InputQueueState {
      /// Pause for user recovery (for example an image or permission failure), independent of delivery.
      pub(super) recovered_queue: bool,
+     pub(super) recovered_answers: bool,
 +    /// Monotonic order shared by Tab follow-ups and same-turn Enter steers.
 +    pub(super) next_edit_order: u64,
 +}
@@ -2043,7 +2043,7 @@ index d7d82290b8010321a5c507a9e97ea1ec4a43f67d..31fa209f246a6ecdb0aebc3aa7e89611
  }
  
  impl InputQueueState {
-@@ -97,11 +109,60 @@ impl InputQueueState {
+@@ -99,11 +111,60 @@ impl InputQueueState {
          self.pending_user_message_client_id = None;
          self.pending_user_message_history_record = None;
          self.rejected_steers_queue.clear();
@@ -2104,7 +2104,7 @@ index d7d82290b8010321a5c507a9e97ea1ec4a43f67d..31fa209f246a6ecdb0aebc3aa7e89611
      }
  
      pub(super) fn pop_next_ready_queued_user_message(
-@@ -151,8 +212,14 @@ impl InputQueueState {
+@@ -153,8 +214,14 @@ impl InputQueueState {
          let pending_steers = self
              .pending_steers
              .iter()
@@ -2120,7 +2120,7 @@ index d7d82290b8010321a5c507a9e97ea1ec4a43f67d..31fa209f246a6ecdb0aebc3aa7e89611
              })
              .collect();
          let rejected_steers = self
-@@ -209,6 +276,9 @@ mod tests {
+@@ -211,6 +278,9 @@ mod tests {
              client_id: "test-submission".to_string(),
              admitted_turn_id: None,
              optimistically_rendered: false,
@@ -2131,7 +2131,7 @@ index d7d82290b8010321a5c507a9e97ea1ec4a43f67d..31fa209f246a6ecdb0aebc3aa7e89611
              history_record: UserMessageHistoryRecord::UserMessageText,
              source: UserMessageSource::Prompt,
 diff --git a/codex-rs/tui/src/chatwidget/input_receipts.rs b/codex-rs/tui/src/chatwidget/input_receipts.rs
-index 34ffd72a295e19c0badc6cbe1a0f991dfca62921..7766a00b7387e70dff194ca4fa92942f7948e9fe 100644
+index 34ffd72a29..7766a00b73 100644
 --- a/codex-rs/tui/src/chatwidget/input_receipts.rs
 +++ b/codex-rs/tui/src/chatwidget/input_receipts.rs
 @@ -59,10 +59,14 @@ impl ChatWidget {
@@ -2150,7 +2150,7 @@ index 34ffd72a295e19c0badc6cbe1a0f991dfca62921..7766a00b7387e70dff194ca4fa92942f
                          history_record,
                          source,
 diff --git a/codex-rs/tui/src/chatwidget/input_restore.rs b/codex-rs/tui/src/chatwidget/input_restore.rs
-index 100e3b8f9089bb4ec67c7116987f2bf988492b0d..6e441ce98093a102b0bdd69c239b5ccc57790ae6 100644
+index e2cf0ec3a2..835ccbbe81 100644
 --- a/codex-rs/tui/src/chatwidget/input_restore.rs
 +++ b/codex-rs/tui/src/chatwidget/input_restore.rs
 @@ -13,11 +13,139 @@ use crate::bottom_pane::ShellPrefixHandling;
@@ -2210,8 +2210,8 @@ index 100e3b8f9089bb4ec67c7116987f2bf988492b0d..6e441ce98093a102b0bdd69c239b5ccc
 +}
 +
  impl ChatWidget {
-     pub(crate) fn mention_usage_mut(&mut self) -> &mut MentionUsage {
-         self.bottom_pane.mention_usage_mut()
+     pub(crate) fn picker_usage_mut(&mut self) -> &mut PickerUsage {
+         self.bottom_pane.picker_usage_mut()
      }
  
 +    pub(super) fn request_pending_steer_recall(&mut self, index: usize) {
@@ -2465,7 +2465,7 @@ index 100e3b8f9089bb4ec67c7116987f2bf988492b0d..6e441ce98093a102b0bdd69c239b5ccc
          self.input_queue.rejected_steer_sources.push_back(source);
          self.input_queue
              .rejected_steer_history_records
-@@ -747,6 +952,7 @@ impl ChatWidget {
+@@ -771,6 +976,7 @@ impl ChatWidget {
              safety_buffering_source: self.safety_buffering_source,
              pending_steers: self.input_queue.pending_steers.clone(),
              rejected_steers_queue: self.input_queue.rejected_steers_queue.clone(),
@@ -2473,15 +2473,15 @@ index 100e3b8f9089bb4ec67c7116987f2bf988492b0d..6e441ce98093a102b0bdd69c239b5ccc
              rejected_steer_sources: self.input_queue.rejected_steer_sources.clone(),
              rejected_steer_history_records: self.input_queue.rejected_steer_history_records.clone(),
              queued_user_messages: self.input_queue.queued_user_messages.clone(),
-@@ -756,6 +962,7 @@ impl ChatWidget {
-                 .clone(),
+@@ -781,6 +987,7 @@ impl ChatWidget {
              recovered_queue: self.input_queue.recovered_queue,
+             recovered_answers: self.input_queue.recovered_answers,
              reconnect_pending: false,
 +            next_edit_order: self.input_queue.next_edit_order,
              user_turn_pending_start: self.input_queue.user_turn_pending_start,
              pending_user_message_client_id: self.input_queue.pending_user_message_client_id.clone(),
              submit_pending_steers_after_interrupt: self
-@@ -830,6 +1037,7 @@ impl ChatWidget {
+@@ -856,6 +1063,7 @@ impl ChatWidget {
                  input_state.pending_user_message_client_id;
              self.input_queue.submit_pending_steers_after_interrupt =
                  preserve_in_flight_turn && input_state.submit_pending_steers_after_interrupt;
@@ -2489,7 +2489,7 @@ index 100e3b8f9089bb4ec67c7116987f2bf988492b0d..6e441ce98093a102b0bdd69c239b5ccc
              self.update_collaboration_mode_indicator();
              self.refresh_model_dependent_surfaces();
              self.restore_composer_state(input_state.composer.unwrap_or_default());
-@@ -841,22 +1049,37 @@ impl ChatWidget {
+@@ -867,22 +1075,37 @@ impl ChatWidget {
                  self.input_queue.pending_steers = pending_steers;
              } else {
                  self.input_queue.pending_steers.clear();
@@ -2540,7 +2540,7 @@ index 100e3b8f9089bb4ec67c7116987f2bf988492b0d..6e441ce98093a102b0bdd69c239b5ccc
              self.input_queue.rejected_steer_sources = input_state.rejected_steer_sources;
              self.input_queue.rejected_steer_sources.resize(
                  self.input_queue.rejected_steers_queue.len(),
-@@ -875,6 +1098,25 @@ impl ChatWidget {
+@@ -901,6 +1124,25 @@ impl ChatWidget {
                  self.input_queue.queued_user_messages.len(),
                  UserMessageHistoryRecord::UserMessageText,
              );
@@ -2567,7 +2567,7 @@ index 100e3b8f9089bb4ec67c7116987f2bf988492b0d..6e441ce98093a102b0bdd69c239b5ccc
              self.turn_lifecycle
                  .restore_running(/*running*/ false, Instant::now());
 diff --git a/codex-rs/tui/src/chatwidget/input_submission.rs b/codex-rs/tui/src/chatwidget/input_submission.rs
-index 0a34081f74f5ffa352a3c6011d36a1587d18acb8..233ffd6d0fe65852cd531fa28ba76b83c5b9fdc2 100644
+index 6cac153968..8e93998302 100644
 --- a/codex-rs/tui/src/chatwidget/input_submission.rs
 +++ b/codex-rs/tui/src/chatwidget/input_submission.rs
 @@ -3,6 +3,7 @@
@@ -2616,10 +2616,10 @@ index 0a34081f74f5ffa352a3c6011d36a1587d18acb8..233ffd6d0fe65852cd531fa28ba76b83
                  text: text.clone(),
                  local_images: local_images.clone(),
 diff --git a/codex-rs/tui/src/chatwidget/interaction.rs b/codex-rs/tui/src/chatwidget/interaction.rs
-index fa88da23a7f93608499fc264719ef7350af59dd9..96600fc38b350fb814ae9a87338594a545f59660 100644
+index f638fa97b6..ec97ac1c39 100644
 --- a/codex-rs/tui/src/chatwidget/interaction.rs
 +++ b/codex-rs/tui/src/chatwidget/interaction.rs
-@@ -302,16 +302,34 @@ impl ChatWidget {
+@@ -355,16 +355,34 @@ impl ChatWidget {
  
          if key_event.kind == KeyEventKind::Press
              && self.chat_keymap.edit_queued_message.is_pressed(key_event)
@@ -2663,10 +2663,10 @@ index fa88da23a7f93608499fc264719ef7350af59dd9..96600fc38b350fb814ae9a87338594a5
              return KeyEventAction::None;
          }
 diff --git a/codex-rs/tui/src/chatwidget/tests/composer_submission.rs b/codex-rs/tui/src/chatwidget/tests/composer_submission.rs
-index 024b9ba6d8fd7106dc29a0db3bb074af406576a5..38a33e70d29d865d344a9efde1b8ea9bc4596cc3 100644
+index f679ce1a55..b8d73ba487 100644
 --- a/codex-rs/tui/src/chatwidget/tests/composer_submission.rs
 +++ b/codex-rs/tui/src/chatwidget/tests/composer_submission.rs
-@@ -454,6 +454,7 @@ async fn parent_owned_thread_preserves_queued_input_before_draining() {
+@@ -505,6 +505,7 @@ async fn parent_owned_thread_preserves_queued_input_before_draining() {
          delivery: MessageDelivery::Unsent,
          pending_pastes: vec![("[Image 1]".to_string(), "pasted contents".to_string())],
          source: UserMessageSource::Prompt,
@@ -2674,7 +2674,7 @@ index 024b9ba6d8fd7106dc29a0db3bb074af406576a5..38a33e70d29d865d344a9efde1b8ea9b
          not_before: None,
          schedule_label: None,
          schedule_target_time: None,
-@@ -2238,12 +2239,14 @@ async fn restore_thread_input_state_applies_running_state_policy() {
+@@ -2312,6 +2313,7 @@ async fn restore_thread_input_state_applies_running_state_policy() {
              ..pending_steer("submitted to the interrupted turn")
          }]),
          rejected_steers_queue: VecDeque::new(),
@@ -2682,18 +2682,19 @@ index 024b9ba6d8fd7106dc29a0db3bb074af406576a5..38a33e70d29d865d344a9efde1b8ea9b
          rejected_steer_sources: VecDeque::new(),
          rejected_steer_history_records: VecDeque::new(),
          queued_user_messages: VecDeque::from([UserMessage::from("already queued").into()]),
-         queued_user_message_history_records: VecDeque::from([queued_history.clone()]),
+@@ -2319,6 +2321,7 @@ async fn restore_thread_input_state_applies_running_state_policy() {
          recovered_queue: false,
+         recovered_answers: false,
          reconnect_pending: false,
 +        next_edit_order: 0,
          user_turn_pending_start: true,
          pending_user_message_client_id: None,
          submit_pending_steers_after_interrupt: true,
 diff --git a/codex-rs/tui/src/chatwidget/tests/helpers.rs b/codex-rs/tui/src/chatwidget/tests/helpers.rs
-index ab2906a0c860f458eb257600be3445c39dad17df..3c7232f1225dbf6ca6d7b681bde8ffb0186ecaa8 100644
+index 20cf621c77..eccb916d11 100644
 --- a/codex-rs/tui/src/chatwidget/tests/helpers.rs
 +++ b/codex-rs/tui/src/chatwidget/tests/helpers.rs
-@@ -1114,9 +1114,12 @@ pub(super) fn complete_assistant_message(
+@@ -1121,9 +1121,12 @@ pub(crate) fn complete_assistant_message(
  
  pub(super) fn pending_steer(text: &str) -> PendingSteer {
      PendingSteer {
@@ -2707,7 +2708,7 @@ index ab2906a0c860f458eb257600be3445c39dad17df..3c7232f1225dbf6ca6d7b681bde8ffb0
          user_message: UserMessage::from(text),
          history_record: UserMessageHistoryRecord::UserMessageText,
          source: UserMessageSource::Prompt,
-@@ -1138,10 +1141,36 @@ pub(super) fn complete_user_message(chat: &mut ChatWidget, item_id: &str, text:
+@@ -1145,10 +1148,36 @@ pub(super) fn complete_user_message(chat: &mut ChatWidget, item_id: &str, text:
      );
  }
  
@@ -2744,7 +2745,7 @@ index ab2906a0c860f458eb257600be3445c39dad17df..3c7232f1225dbf6ca6d7b681bde8ffb0
  ) {
      chat.handle_server_notification(
          ServerNotification::ItemCompleted(ItemCompletedNotification::new(
-@@ -1149,7 +1178,7 @@ pub(super) fn complete_user_message_for_inputs(
+@@ -1156,7 +1185,7 @@ pub(super) fn complete_user_message_for_inputs(
              "turn-1".to_string(),
              AppServerThreadItemPayload::UserMessage {
                  id: item_id.to_string(),
@@ -2754,10 +2755,10 @@ index ab2906a0c860f458eb257600be3445c39dad17df..3c7232f1225dbf6ca6d7b681bde8ffb0
              },
              /*started_at_ms*/ None,
 diff --git a/codex-rs/tui/src/chatwidget/tests/review_mode.rs b/codex-rs/tui/src/chatwidget/tests/review_mode.rs
-index b16c924ab5475bce281ce1bc765027204993afe0..dc90630a9712dfff69a3c0c1ead6a39e6f13190c 100644
+index 32924e944a..3fa17927d4 100644
 --- a/codex-rs/tui/src/chatwidget/tests/review_mode.rs
 +++ b/codex-rs/tui/src/chatwidget/tests/review_mode.rs
-@@ -428,12 +428,14 @@ async fn restore_thread_input_state_restores_pending_steers_without_downgrading_
+@@ -428,6 +428,7 @@ async fn restore_thread_input_state_restores_pending_steers_without_downgrading_
              safety_buffering_source: UserMessageSource::Prompt,
              pending_steers: VecDeque::from([expected_pending.clone()]),
              rejected_steers_queue,
@@ -2765,14 +2766,15 @@ index b16c924ab5475bce281ce1bc765027204993afe0..dc90630a9712dfff69a3c0c1ead6a39e
              rejected_steer_sources: VecDeque::new(),
              rejected_steer_history_records: VecDeque::new(),
              queued_user_messages,
-             queued_user_message_history_records: VecDeque::new(),
+@@ -435,6 +436,7 @@ async fn restore_thread_input_state_restores_pending_steers_without_downgrading_
              recovered_queue: false,
+             recovered_answers: false,
              reconnect_pending: false,
 +            next_edit_order: 0,
              user_turn_pending_start: false,
              pending_user_message_client_id: None,
              submit_pending_steers_after_interrupt: false,
-@@ -588,6 +590,121 @@ async fn steer_enter_uses_pending_steers_while_final_answer_stream_is_active() {
+@@ -589,6 +591,121 @@ async fn steer_enter_uses_pending_steers_while_final_answer_stream_is_active() {
      assert!(lines_to_single_string(&inserted[0]).contains("queued while streaming"));
  }
  
@@ -2895,7 +2897,7 @@ index b16c924ab5475bce281ce1bc765027204993afe0..dc90630a9712dfff69a3c0c1ead6a39e
  async fn failed_pending_steer_submit_does_not_add_pending_preview() {
      let (mut chat, mut rx, op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
 diff --git a/codex-rs/tui/src/chatwidget/user_messages.rs b/codex-rs/tui/src/chatwidget/user_messages.rs
-index 086308fe351fd2f03ab05811a5d5d3af6a1fa2bd..89b618786dfafe851a0b2b27cc706f1708229c83 100644
+index 8d3d6881d6..4d28516c66 100644
 --- a/codex-rs/tui/src/chatwidget/user_messages.rs
 +++ b/codex-rs/tui/src/chatwidget/user_messages.rs
 @@ -88,6 +88,7 @@ pub(super) struct QueuedUserMessage {
@@ -2926,7 +2928,7 @@ index 086308fe351fd2f03ab05811a5d5d3af6a1fa2bd..89b618786dfafe851a0b2b27cc706f17
      pub(super) fn with_schedule_label(mut self, label: String) -> Self {
          self.schedule_label = Some(label);
          self
-@@ -205,6 +212,7 @@ pub(crate) struct ThreadInputState {
+@@ -206,6 +213,7 @@ pub(crate) struct ThreadInputState {
      pub(super) safety_buffering_source: UserMessageSource,
      pub(crate) pending_steers: VecDeque<PendingSteer>,
      pub(super) rejected_steers_queue: VecDeque<UserMessage>,
@@ -2934,8 +2936,8 @@ index 086308fe351fd2f03ab05811a5d5d3af6a1fa2bd..89b618786dfafe851a0b2b27cc706f17
      pub(super) rejected_steer_sources: VecDeque<UserMessageSource>,
      pub(super) rejected_steer_history_records: VecDeque<UserMessageHistoryRecord>,
      pub(super) queued_user_messages: VecDeque<QueuedUserMessage>,
-@@ -212,6 +220,8 @@ pub(crate) struct ThreadInputState {
-     pub(crate) recovered_queue: bool,
+@@ -214,6 +222,8 @@ pub(crate) struct ThreadInputState {
+     pub(crate) recovered_answers: bool,
      /// Reconcile delivery against resumed history after recovery or an idle thread switch.
      pub(crate) reconnect_pending: bool,
 +    /// Next monotonic edit order shared by queued drafts and pending steers.
@@ -2943,7 +2945,7 @@ index 086308fe351fd2f03ab05811a5d5d3af6a1fa2bd..89b618786dfafe851a0b2b27cc706f17
      pub(super) user_turn_pending_start: bool,
      pub(super) pending_user_message_client_id: Option<String>,
      pub(super) submit_pending_steers_after_interrupt: bool,
-@@ -223,6 +233,26 @@ pub(crate) struct ThreadInputState {
+@@ -225,6 +235,26 @@ pub(crate) struct ThreadInputState {
      pub(super) agent_turn_running: bool,
  }
  
@@ -2970,7 +2972,7 @@ index 086308fe351fd2f03ab05811a5d5d3af6a1fa2bd..89b618786dfafe851a0b2b27cc706f17
  #[derive(Debug, Clone, Copy, PartialEq, Eq)]
  pub(crate) struct ThreadInputStateRestoreMode {
      pub(crate) preserve_in_flight_turn: bool,
-@@ -254,6 +284,13 @@ impl From<&str> for UserMessage {
+@@ -256,6 +286,13 @@ impl From<&str> for UserMessage {
      }
  }
  
@@ -2984,7 +2986,7 @@ index 086308fe351fd2f03ab05811a5d5d3af6a1fa2bd..89b618786dfafe851a0b2b27cc706f17
  #[derive(Debug, Clone, PartialEq)]
  pub(crate) struct PendingSteer {
      /// Preserved across request retries and thread switches until this submission commits.
-@@ -261,6 +298,9 @@ pub(crate) struct PendingSteer {
+@@ -263,6 +300,9 @@ pub(crate) struct PendingSteer {
      /// The admission identifies the turn whose interruption can discard this input.
      pub(super) admitted_turn_id: Option<String>,
      pub(super) optimistically_rendered: bool,
