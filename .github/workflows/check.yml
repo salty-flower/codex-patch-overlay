@@ -234,8 +234,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # The standalone lib tests use futures::poll!, which requires async-await.
           env -u CODEX_CA_CERTIFICATE -u SSL_CERT_FILE \
             cargo test -p codex-code-mode-runtime --lib \
+            --features futures/async-await \
             runtime::tests::linked_v8_has_sandbox_enabled -- --exact
 
       - name: Check the public core API sample
