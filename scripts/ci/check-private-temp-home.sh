@@ -16,7 +16,7 @@ run_codex() {
 
 expect_refusal() {
   run_codex "$1" --version
-  grep -q 'Refusing to create helper binaries under temporary dir' "$root/stderr"
+  grep -Eq 'Cannot create Codex helper binaries because CODEX_HOME resolves to .* under the system temporary directory|Refusing to create helper binaries under temporary dir' "$root/stderr"
 }
 
 unset CODEX_ALLOW_HELPERS_IN_TEMP

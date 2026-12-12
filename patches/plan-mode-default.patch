@@ -1,8 +1,8 @@
 diff --git a/codex-rs/config/src/types.rs b/codex-rs/config/src/types.rs
-index 2892e6f3ef..295907f7d3 100644
+index 12df3fff18..ee64e4ac11 100644
 --- a/codex-rs/config/src/types.rs
 +++ b/codex-rs/config/src/types.rs
-@@ -1031,6 +1031,19 @@ pub struct Tui {
+@@ -1051,6 +1051,19 @@ pub struct Tui {
      #[serde(default)]
      pub raw_output_mode: bool,
  
@@ -23,10 +23,10 @@ index 2892e6f3ef..295907f7d3 100644
      /// Defaults to `true`; alternate-screen restrictions take precedence.
      #[serde(default = "default_true")]
 diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index 777137970f..7c5b510e79 100644
+index 3baa0c02a3..3ffe1a172a 100644
 --- a/codex-rs/core/config.schema.json
 +++ b/codex-rs/core/config.schema.json
-@@ -3336,6 +3336,14 @@
+@@ -3381,6 +3381,14 @@
        ],
        "description": "Selected microphone inputs. Scalars preserve existing single-channel configuration."
      },
@@ -41,7 +41,7 @@ index 777137970f..7c5b510e79 100644
      "ModelAvailabilityNuxConfig": {
        "additionalProperties": {
          "format": "uint32",
-@@ -5628,6 +5636,15 @@
+@@ -5694,6 +5702,15 @@
            "description": "Preferred saved Cloud environment IDs, indexed by project and local user identity. Read from the user configuration only.",
            "type": "object"
          },
@@ -57,28 +57,8 @@ index 777137970f..7c5b510e79 100644
          "default_hosts": {
            "additionalProperties": {
              "additionalProperties": {
-diff --git a/codex-rs/core/src/config/config_tests.rs b/codex-rs/core/src/config/config_tests.rs
-index a897d65efe..adc5ff5e7d 100644
---- a/codex-rs/core/src/config/config_tests.rs
-+++ b/codex-rs/core/src/config/config_tests.rs
-@@ -1463,6 +1463,7 @@ fn config_toml_deserializes_model_availability_nux() {
-     assert_eq!(
-         cfg.tui.expect("tui config should deserialize"),
-         Tui {
-+            default_collaboration_mode: None,
-             default_hosts: Default::default(),
-             default_cloud_environments: Default::default(),
-             notification_settings: TuiNotificationSettings::default(),
-@@ -4855,6 +4856,7 @@ fn tui_config_missing_notifications_field_defaults_to_enabled() {
-     assert_eq!(
-         tui,
-         Tui {
-+            default_collaboration_mode: None,
-             default_hosts: Default::default(),
-             default_cloud_environments: Default::default(),
-             notification_settings: TuiNotificationSettings::default(),
 diff --git a/codex-rs/core/src/config/mod.rs b/codex-rs/core/src/config/mod.rs
-index 85647daf79..6b5e5e4c70 100644
+index ccbd41cccc..a698152872 100644
 --- a/codex-rs/core/src/config/mod.rs
 +++ b/codex-rs/core/src/config/mod.rs
 @@ -116,6 +116,7 @@ use codex_protocol::MemoryVersion;
@@ -98,7 +78,7 @@ index 85647daf79..6b5e5e4c70 100644
  
      /// Controls whether the TUI uses the terminal's alternate screen buffer.
      ///
-@@ -5107,6 +5110,10 @@ impl Config {
+@@ -5144,6 +5147,10 @@ impl Config {
                  .as_ref()
                  .map(|tui| tui.right_click_paste)
                  .unwrap_or_default(),
@@ -110,7 +90,7 @@ index 85647daf79..6b5e5e4c70 100644
                  .tui
                  .as_ref()
 diff --git a/codex-rs/thread-manager-sample/src/main.rs b/codex-rs/thread-manager-sample/src/main.rs
-index eb92e73572..7ff3d18de8 100644
+index 713d46da26..927418d564 100644
 --- a/codex-rs/thread-manager-sample/src/main.rs
 +++ b/codex-rs/thread-manager-sample/src/main.rs
 @@ -318,6 +318,7 @@ async fn new_config(
@@ -122,10 +102,10 @@ index eb92e73572..7ff3d18de8 100644
          tui_pet_anchor: TuiPetAnchor::Composer,
          terminal_resize_reflow: TerminalResizeReflowConfig::default(),
 diff --git a/codex-rs/tui/src/chatwidget/settings.rs b/codex-rs/tui/src/chatwidget/settings.rs
-index 5cced2c4d9..41a6f8be97 100644
+index 81203b73e6..c95f4ca5da 100644
 --- a/codex-rs/tui/src/chatwidget/settings.rs
 +++ b/codex-rs/tui/src/chatwidget/settings.rs
-@@ -450,11 +450,14 @@ impl ChatWidget {
+@@ -504,11 +504,14 @@ impl ChatWidget {
      }
  
      pub(super) fn initial_collaboration_mask(
