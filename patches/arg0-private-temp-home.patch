@@ -1,22 +1,22 @@
 diff --git a/codex-rs/Cargo.lock b/codex-rs/Cargo.lock
-index 2e557339b2..0a83534b2a 100644
+index abceb939fe..a2486829c5 100644
 --- a/codex-rs/Cargo.lock
 +++ b/codex-rs/Cargo.lock
-@@ -2432,6 +2432,7 @@ dependencies = [
-  "codex-utils-pty",
+@@ -2507,6 +2507,7 @@ dependencies = [
   "codex-windows-sandbox",
   "dotenvy",
+  "insta",
 + "libc",
   "pathdiff",
   "pretty_assertions",
   "tempfile",
 diff --git a/codex-rs/arg0/Cargo.toml b/codex-rs/arg0/Cargo.toml
-index fad5169ffa..7fe7852362 100644
+index e147b0fb58..1ae7d35c59 100644
 --- a/codex-rs/arg0/Cargo.toml
 +++ b/codex-rs/arg0/Cargo.toml
-@@ -27,6 +27,9 @@ dotenvy = { workspace = true }
- tempfile = { workspace = true }
- tokio = { workspace = true, features = ["rt-multi-thread"] }
+@@ -30,6 +30,9 @@ tokio = { workspace = true, features = ["rt-multi-thread"] }
+ [target.'cfg(target_os = "linux")'.dependencies]
+ codex-process-hardening = { workspace = true }
  
 +[target.'cfg(unix)'.dependencies]
 +libc = { workspace = true }
@@ -25,24 +25,43 @@ index fad5169ffa..7fe7852362 100644
  codex-windows-sandbox = { workspace = true }
  pathdiff = { workspace = true }
 diff --git a/codex-rs/arg0/src/lib.rs b/codex-rs/arg0/src/lib.rs
-index 74d41d1c12..12ed5a8ca9 100644
+index 6da9f5a292..4da32aa130 100644
 --- a/codex-rs/arg0/src/lib.rs
 +++ b/codex-rs/arg0/src/lib.rs
-@@ -322,9 +322,10 @@ fn prepare_path_entry_for_codex_aliases(
+@@ -356,14 +356,28 @@ fn prepare_path_entry_for_codex_aliases(
+ ) -> std::io::Result<(Arg0PathEntryGuard, OsString)> {
      let codex_home = find_codex_home()?;
      #[cfg(not(debug_assertions))]
-     {
--        // Guard against placing helpers in system temp directories outside debug builds.
-+        // Opting in still requires a private, user-owned home below the temp root.
-         let temp_root = std::env::temp_dir();
--        if codex_home.starts_with(&temp_root) {
-+        let allow_helpers = std::env::var_os("CODEX_ALLOW_HELPERS_IN_TEMP");
-+        if !helpers_allowed_in_home(codex_home.as_path(), &temp_root, allow_helpers.as_deref()) {
-             return Err(std::io::Error::new(
-                 std::io::ErrorKind::InvalidInput,
-                 format!(
-@@ -337,6 +338,58 @@ fn prepare_path_entry_for_codex_aliases(
+-    validate_codex_home_for_aliases(&codex_home, &std::env::temp_dir())?;
++    validate_codex_home_for_aliases_with_opt_in(
++        &codex_home,
++        &std::env::temp_dir(),
++        std::env::var_os("CODEX_ALLOW_HELPERS_IN_TEMP").as_deref(),
++    )?;
+ 
      prepare_aliases_in_home(&codex_home, existing_path)
+ }
+ 
+-#[cfg(any(not(debug_assertions), test))]
++#[cfg(test)]
+ fn validate_codex_home_for_aliases(codex_home: &Path, temp_root: &Path) -> std::io::Result<()> {
+-    if codex_home.starts_with(temp_root) {
++    validate_codex_home_for_aliases_with_opt_in(codex_home, temp_root, /*allow_helpers*/ None)
++}
++
++#[cfg(any(not(debug_assertions), test))]
++fn validate_codex_home_for_aliases_with_opt_in(
++    codex_home: &Path,
++    temp_root: &Path,
++    allow_helpers: Option<&std::ffi::OsStr>,
++) -> std::io::Result<()> {
++    // Opting in still requires a private, user-owned home below the temp root.
++    if !helpers_allowed_in_home(codex_home, temp_root, allow_helpers) {
+         return Err(std::io::Error::new(
+             std::io::ErrorKind::InvalidInput,
+             format!(
+@@ -374,6 +388,58 @@ fn validate_codex_home_for_aliases(codex_home: &Path, temp_root: &Path) -> std::
+     Ok(())
  }
  
 +// Keep the check available in debug builds so tests exercise the release policy.
@@ -100,7 +119,7 @@ index 74d41d1c12..12ed5a8ca9 100644
  // The production entry point validates the home before reaching this filesystem seam.
  fn prepare_aliases_in_home(
      codex_home: &Path,
-@@ -528,6 +581,9 @@ fn try_lock_dir(dir: &Path) -> std::io::Result<Option<File>> {
+@@ -565,6 +631,9 @@ fn try_lock_dir(dir: &Path) -> std::io::Result<Option<File>> {
      }
  }
  

@@ -1,8 +1,8 @@
 diff --git a/codex-rs/codex-api/src/endpoint/responses_websocket.rs b/codex-rs/codex-api/src/endpoint/responses_websocket.rs
-index b4d30345a2..f2a1174cb2 100644
+index e60eedb981..a6f2242b60 100644
 --- a/codex-rs/codex-api/src/endpoint/responses_websocket.rs
 +++ b/codex-rs/codex-api/src/endpoint/responses_websocket.rs
-@@ -39,10 +39,13 @@ use std::future::Future;
+@@ -40,10 +40,13 @@ use std::future::Future;
  use std::future::poll_fn;
  use std::sync::Arc;
  use std::sync::OnceLock;
@@ -16,7 +16,7 @@ index b4d30345a2..f2a1174cb2 100644
  use tokio::sync::Mutex;
  use tokio::sync::mpsc;
  use tokio::sync::oneshot;
-@@ -83,10 +86,16 @@ struct WsRequestText {
+@@ -84,10 +87,16 @@ struct WsRequestText {
      private: bool,
  }
  
@@ -37,7 +37,7 @@ index b4d30345a2..f2a1174cb2 100644
  }
  
  enum WsSendOutcome {
-@@ -151,18 +160,44 @@ struct WsPump<S> {
+@@ -152,18 +161,44 @@ struct WsPump<S> {
      messages: mpsc::UnboundedSender<Result<Message, WsError>>,
      read_budget: Option<usize>,
      queued_pongs: usize,
@@ -82,7 +82,7 @@ index b4d30345a2..f2a1174cb2 100644
          }
      }
  
-@@ -208,7 +243,18 @@ where
+@@ -209,7 +244,18 @@ where
                          Poll::Pending | Poll::Ready(Err(_)) => self.queued_pongs += 1,
                      }
                  }
@@ -102,7 +102,7 @@ index b4d30345a2..f2a1174cb2 100644
                  Message::Text(_) | Message::Binary(_) | Message::Close(_) | Message::Frame(_) => {
                      let closed = matches!(message, Message::Close(_));
                      if self.messages.send(Ok(message)).is_err() || closed {
-@@ -295,37 +341,155 @@ where
+@@ -296,37 +342,155 @@ where
          WsSendOutcome::Flushed
      }
  
@@ -278,7 +278,7 @@ index b4d30345a2..f2a1174cb2 100644
  impl WsStream {
      fn new(
          inner: WebSocketConnection,
-@@ -347,14 +511,30 @@ impl WsStream {
+@@ -348,14 +512,30 @@ impl WsStream {
          max_message_bytes: Option<usize>,
          routing_affinity: Option<codex_http_client::ChatGptRoutingAffinity>,
      ) -> Self {
@@ -315,7 +315,7 @@ index b4d30345a2..f2a1174cb2 100644
              handshake_models_etag: None,
              tx_command,
              rx_message,
-@@ -378,7 +558,7 @@ impl WsStream {
+@@ -379,7 +559,7 @@ impl WsStream {
          let (tx_result, rx_result) = oneshot::channel();
          let _ = self
              .tx_command
@@ -324,7 +324,7 @@ index b4d30345a2..f2a1174cb2 100644
                  request,
                  deadline,
                  tx_result,
-@@ -420,11 +600,125 @@ impl WsStream {
+@@ -421,11 +601,125 @@ impl WsStream {
          result
      }
  
@@ -450,7 +450,7 @@ index b4d30345a2..f2a1174cb2 100644
  impl Drop for WsStream {
      fn drop(&mut self) {
          self.pump_task.abort();
-@@ -507,7 +801,18 @@ impl ResponsesWebsocketConnection {
+@@ -508,7 +802,18 @@ impl ResponsesWebsocketConnection {
              .lock()
              .await
              .as_ref()
@@ -470,15 +470,15 @@ index b4d30345a2..f2a1174cb2 100644
      }
  
      pub async fn stream_request(
-@@ -1380,6 +1685,7 @@ mod tests {
+@@ -1373,6 +1678,7 @@ mod tests {
      use super::*;
      use crate::common::ResponseCreateWsRequest;
      use crate::common::ResponsesApiRequest;
 +    use codex_http_client::OutboundProxyPolicy;
      use codex_protocol::ResponseItemId;
+     use codex_protocol::error::CodexErrorSubreason;
      use codex_protocol::models::ContentItem;
-     use codex_protocol::models::ResponseItem;
-@@ -1390,6 +1696,64 @@ mod tests {
+@@ -1384,6 +1690,64 @@ mod tests {
      use serde_json::value::to_raw_value;
      use std::collections::HashMap;
      use std::sync::Arc;
@@ -543,7 +543,7 @@ index b4d30345a2..f2a1174cb2 100644
  
      #[test]
      fn direct_serialization_preserves_websocket_request_payload() {
-@@ -1489,6 +1853,389 @@ mod tests {
+@@ -1483,6 +1847,389 @@ mod tests {
          assert!(config.extensions.permessage_deflate.is_some());
      }
  
@@ -934,10 +934,10 @@ index b4d30345a2..f2a1174cb2 100644
      fn parse_wrapped_websocket_error_event_maps_to_transport_http() {
          let payload = json!({
 diff --git a/codex-rs/core/src/client.rs b/codex-rs/core/src/client.rs
-index c41c4290db..4a5aa259d3 100644
+index ad0e01f954..c335d19e83 100644
 --- a/codex-rs/core/src/client.rs
 +++ b/codex-rs/core/src/client.rs
-@@ -2040,7 +2040,14 @@ impl ModelClientSession {
+@@ -2070,7 +2070,14 @@ impl ModelClientSession {
                  Some("other")
              }
              Some(conn) if conn.is_closed().await => Some("connection_closed"),
@@ -954,36 +954,54 @@ index c41c4290db..4a5aa259d3 100644
          let needs_new = self.websocket_session.connection.is_none() || reset_reason.is_some();
          // Resolving an external auth provider can change ownership during client setup.
 diff --git a/codex-rs/core/src/responses_retry.rs b/codex-rs/core/src/responses_retry.rs
-index 963ffb40b6..411bdb944e 100644
+index e52c7f37ac..369556da54 100644
 --- a/codex-rs/core/src/responses_retry.rs
 +++ b/codex-rs/core/src/responses_retry.rs
-@@ -22,6 +22,7 @@ use tracing::warn;
- 
+@@ -29,6 +29,7 @@ const LONG_RETRY_WAIT: Duration = Duration::from_secs(10);
  const INITIAL_CONNECTION_RETRY_DELAY: Duration = Duration::from_secs(5);
  const MAX_CONNECTION_RETRY_DELAY: Duration = Duration::from_secs(60);
+ const MAX_POST_TURN_REMOTE_COMPACTION_RETRIES: u64 = 2;
 +const WEBSOCKET_LIVENESS_TIMEOUT_MESSAGE: &str = "websocket liveness probe timed out";
  
  #[derive(Debug, Clone, Copy)]
  pub(crate) enum ResponsesStreamRequest {
-@@ -162,7 +163,12 @@ pub(crate) async fn handle_response_stream_error(
-         // transient reconnect messages. In debug builds, keep full visibility for diagnosis.
-         let report_error = retry_count > 1
-             || cfg!(debug_assertions)
--            || !sess.services.model_client.responses_websocket_enabled();
-+            || !sess.services.model_client.responses_websocket_enabled()
-+            || matches!(
-+                err.details(),
-+                CodexErrorDetails::Stream(message)
-+                    if message.contains(WEBSOCKET_LIVENESS_TIMEOUT_MESSAGE)
-+            );
-         if report_error {
-             // Surface retry information to any UI/front-end so the user understands what is
-             // happening instead of staring at a seemingly frozen screen.
+@@ -175,11 +176,17 @@ pub(crate) async fn handle_response_stream_error(
+         retry_state.retries = retry_count;
+         log_retry(request, turn_context, &err, retry_count, max_retries, delay);
+ 
+-        // Keep quick reconnects quiet. Explain long server-directed waits before sleeping.
++        // Keep quick reconnects quiet. Explain long server-directed waits or
++        // in-flight liveness recovery before sleeping.
+         let first_websocket_retry =
+             retry_count == 1 && sess.services.model_client.responses_websocket_enabled();
+         let long_first_wait =
+             first_websocket_retry && should_report_first_websocket_retry(&err, delay);
++        let liveness_timeout = matches!(
++            err.details(),
++            CodexErrorDetails::Stream(message)
++                if message.contains(WEBSOCKET_LIVENESS_TIMEOUT_MESSAGE)
++        );
+         if long_first_wait && matches!(err.details(), CodexErrorDetails::ServerOverloaded) {
+             // The normal disconnect notice retains HTTP 429, but loses typed overloads.
+             sess.send_event(
+@@ -191,7 +198,11 @@ pub(crate) async fn handle_response_stream_error(
+                 }),
+             )
+             .await;
+-        } else if !first_websocket_retry || long_first_wait || cfg!(debug_assertions) {
++        } else if !first_websocket_retry
++            || long_first_wait
++            || liveness_timeout
++            || cfg!(debug_assertions)
++        {
+             sess.notify_stream_error(
+                 turn_context,
+                 format!("Reconnecting... {retry_count}/{max_retries}"),
 diff --git a/codex-rs/core/tests/common/responses.rs b/codex-rs/core/tests/common/responses.rs
-index 6dac409e52..a9ca643e0a 100644
+index 378a9bd92e..fe884837b5 100644
 --- a/codex-rs/core/tests/common/responses.rs
 +++ b/codex-rs/core/tests/common/responses.rs
-@@ -1409,11 +1409,20 @@ pub async fn start_websocket_server_with_headers(
+@@ -1406,11 +1406,20 @@ pub async fn start_websocket_server_with_headers(
                  let mut response_complete = false;
                  let mut batches = connection.requests.into_iter().peekable();
                  while let Some(request_events) = batches.peek() {
@@ -1007,7 +1025,7 @@ index 6dac409e52..a9ca643e0a 100644
                          let late_interrupt = response_complete && body["type"] == "response.interrupt";
                          let mut log = requests.lock().unwrap();
                          if let Some(connection_log) = log.get_mut(connection_index) {
-@@ -1516,6 +1525,101 @@ pub async fn start_websocket_server_with_headers(
+@@ -1513,6 +1522,101 @@ pub async fn start_websocket_server_with_headers(
      }
  }
  
@@ -1110,7 +1128,7 @@ index 6dac409e52..a9ca643e0a 100644
      match message {
          Message::Text(text) => serde_json::from_str(&text).ok(),
 diff --git a/codex-rs/core/tests/suite/client_websockets.rs b/codex-rs/core/tests/suite/client_websockets.rs
-index b1ed600b37..f88553635d 100644
+index cb65e92fc4..091594b4c7 100644
 --- a/codex-rs/core/tests/suite/client_websockets.rs
 +++ b/codex-rs/core/tests/suite/client_websockets.rs
 @@ -64,6 +64,7 @@ use core_test_support::responses::WebSocketTestServer;
