@@ -37,3 +37,54 @@ export def active-release-builds [runs, tag: string] {
     $run.status != "completed" and ($run.headBranch == $tag or $run.displayTitle == $"release ($tag)")
   }
 }
+
+export def auto-release-branch [upstream_tag: string] {
+  $"auto-release/($upstream_tag)"
+}
+
+export def is-auto-release-branch [branch: string] {
+  $branch =~ '^auto-release/rust-v[0-9]+\.[0-9]+\.[0-9]+$'
+}
+
+export def branch-upstream-tag [branch: string] {
+  if not (is-auto-release-branch $branch) {
+    error make { msg: $"not an auto-release branch: ($branch)" }
+  }
+  $branch | str replace "auto-release/" ""
+}
+
+# Every job in the check workflow run must succeed, and both required jobs must be present.
+export def check-run-jobs-passed [jobs] {
+  if (($jobs | length) == 0) {
+    return false
+  }
+
+  let required = ["nix" "test"]
+  let names = ($jobs | get name)
+  for req in $required {
+    if not ($req in $names) {
+      return false
+    }
+  }
+
+  $jobs | all {|job|
+    (($job | get -o status | default "") == "completed") and (($job | get -o conclusion | default "") == "success")
+  }
+}
+
+# Narrow open PRs down to the single same-repo, non-draft auto-release PR targeting main at head_sha.
+export def select-auto-merge-pr [prs, repo: string, head_branch: string, head_sha: string] {
+  if not (is-auto-release-branch $head_branch) {
+    return []
+  }
+
+  $prs | where {|pr|
+    let is_draft = ($pr | get -o draft | default false)
+    let base_ref = ($pr | get -o base.ref | default "")
+    let pr_head_ref = ($pr | get -o head.ref | default "")
+    let pr_head_sha = ($pr | get -o head.sha | default "")
+    let pr_head_repo = ($pr | get -o head.repo.full_name | default "")
+
+    (not $is_draft) and ($base_ref == "main") and ($pr_head_ref == $head_branch) and ($pr_head_sha == $head_sha) and ($pr_head_repo == $repo)
+  }
+}

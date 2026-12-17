@@ -104,25 +104,24 @@ six hours. The workflow ignores prereleases and only considers stable
 
 When a newer upstream release exists, `scripts/auto-release.nu`:
 
-1. Checks whether the patched GitHub Release already exists. If only its tag
-   exists and no `release.yml` run for that tag is queued or running,
-   dispatches the release build again to recover from an interrupted build.
-   A tag cut by hand is still building for over an hour; dispatching then
-   would rebuild it and overwrite the published assets with different digests,
-   as happened once for `codex-0.163.0-patch.2`.
+1. Checks whether the patched GitHub Release already exists.
+   If only its tag exists and no `release.yml` run for that tag is queued or running, dispatches the release build again to recover from an interrupted build.
+   A tag cut by hand is still building for over an hour; dispatching then would rebuild it and overwrite the published assets with different digests, as happened once for `codex-0.163.0-patch.2`.
    Dispatched runs are titled `release <tag>` so this check can see them.
-2. Checks out the upstream tag and verifies enabled patches with
-   `git apply --check`.
-3. Updates enabled manifest entries to the new upstream tag, commit SHA, source
-   hash, and Cargo vendor hash.
-4. Runs `nix flake check --all-systems`.
-5. Commits the manifest and release record, tags
-   `codex-<upstream-version>-patch.1`, and pushes it. The tag push triggers the
-   release build workflow; an explicit dispatch is reserved for retrying an
-   existing tag whose GitHub Release is missing.
-6. Lets the release workflow move `latest-release` after artifacts are
-   published. The move script refuses to move the ref backward if an older
-   release job finishes after a newer one.
+2. Checks whether an open `auto-release/<upstream-tag>` PR already exists for an upstream bump and exits early if so, avoiding duplicate runs or overwriting manual fixes on that branch.
+3. Checks out the upstream tag and tries applying enabled patches directly with `git apply --check` / `git apply`.
+   Pure line-number offsets pass this step directly with no patch rewrites.
+4. If direct `git apply` fails on an upstream bump (for example when upstream edits a non-overlapping line inside a hunk's 3-line context), replays the enabled patch stack onto the recorded `upstream_sha` and runs a deterministic 3-way `git rebase --onto <target-sha>`.
+   Any merge conflict or dropped/empty patch aborts immediately for manual or AI porting.
+   When rebase succeeds cleanly, patches whose old bytes still apply and reproduce the exact rebased tree stay byte-identical, and only the remaining patches are refreshed from their PRE→TARGET commits.
+5. Updates enabled manifest entries to the new upstream tag, commit SHA, source hash, and Cargo vendor hash, then runs `nix flake check --all-systems`.
+6. Chooses the release path based on whether any `.patch` file changed:
+   - **No patch files refreshed (pure offset / clean apply)**: commits the manifest and release record directly to `main`, tags `codex-<upstream-version>-patch.1`, and pushes the tag to trigger `release.yml`.
+   - **One or more patch files refreshed via 3-way rebase**: pushes branch `auto-release/<upstream-tag>` and opens a PR against `main` without tagging yet so `check.yml` runs both `nix` and `test` (unit and integration tests).
+     When `check.yml` completes with both `nix` and `test` passing on the exact same-repo PR head SHA, `.github/workflows/auto-release-merge.yml` (`scripts/auto-release-merge.nu`) squash-merges the PR, deletes its branch, and tags the resulting squash commit on `main` to trigger `release.yml`.
+     Converting the PR to Draft pauses auto-merge.
+7. Lets the release workflow move `latest-release` after artifacts are published.
+   The move script refuses to move the ref backward if an older release job finishes after a newer one.
 
 If patch application or `nix flake check` fails, no tag or GitHub Release is
 created. Patch state remains in `patches/manifest.toml` and the docs tree, not
@@ -176,13 +175,14 @@ or the protocol it speaks before mixing it with a patched `codex`.
 
 ## `RELEASE_PUSH_TOKEN`
 
-Read by `auto-release.yml` (commit/tag/dispatch) and `release.yml`'s publish checkout and release upload, falling back to `github.token` when unset.
+Read by `auto-release.yml` (commit/tag/PR/dispatch), `auto-release-merge.yml` (squash-merge/tag), and `release.yml`'s publish checkout and release upload, falling back to `github.token` when unset.
 
 Fine-grained PAT requirements, repo-scoped to `codex-patch-overlay`:
 
 | Permission | Level | Used for |
 | --- | --- | --- |
 | Contents | Read and write | commit, tag, push, create/update release, upload assets |
+| Pull requests | Read and write | open auto-release rebase PRs and squash-merge them after `check.yml` passes |
 | Workflows | Read and write | `gh workflow run` dispatch; also required for release **update** (`Contents` alone 403s with `Resource not accessible by personal access token`) |
 
 For a classic PAT, grant `repo` and `workflow` scopes.

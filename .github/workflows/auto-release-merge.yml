@@ -1,0 +1,50 @@
+name: auto-release-merge
+
+on:
+  workflow_run:
+    workflows: ["check"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-release-merge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  merge-and-tag:
+    name: squash-merge and tag auto-release PR
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'auto-release/rust-v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.RELEASE_PUSH_TOKEN || github.token }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      CHECK_RUN_ID: ${{ github.event.workflow_run.id }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_PUSH_TOKEN || github.token }}
+
+      - uses: ./.github/actions/install-nix
+
+      - name: Squash-merge PR and push release tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          nix develop --command nu scripts/auto-release-merge.nu \
+            --repo "${GITHUB_REPOSITORY}" \
+            --run-id "${CHECK_RUN_ID}" \
+            --head-branch "${HEAD_BRANCH}" \
+            --head-sha "${HEAD_SHA}"

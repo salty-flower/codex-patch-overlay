@@ -216,10 +216,25 @@
             touch $out
           '';
           auto-release =
-            pkgs.runCommand "codex-auto-release-check" { nativeBuildInputs = [ pkgs.nushell ]; }
+            pkgs.runCommand "codex-auto-release-check"
+              {
+                nativeBuildInputs = [
+                  pkgs.git
+                  pkgs.nushell
+                  pkgs.ripgrep
+                  pkgs.yq-go
+                ];
+              }
               ''
-                # Copy the whole directory so the test can `use` its sibling lib/ module.
+                # Copy the whole directory so the tests can `use` sibling lib/ modules.
                 nu --no-config-file ${./scripts}/test-auto-release.nu
+                nu --no-config-file ${./scripts}/test-patch-rebase.nu
+
+                ${pkgs.yq-go}/bin/yq -e '.permissions."pull-requests" == "write"' ${./.github/workflows/auto-release.yml} > /dev/null
+                ${pkgs.yq-go}/bin/yq -e '(.on.workflow_run.workflows | length) == 1 and .on.workflow_run.workflows[0] == "check"' ${./.github/workflows/auto-release-merge.yml} > /dev/null
+                ${pkgs.yq-go}/bin/yq -e '.jobs."merge-and-tag".if | contains("head_repository.full_name == github.repository")' ${./.github/workflows/auto-release-merge.yml} > /dev/null
+                ${pkgs.yq-go}/bin/yq -e '.jobs."merge-and-tag".if | contains("auto-release/rust-v")' ${./.github/workflows/auto-release-merge.yml} > /dev/null
+                ${pkgs.ripgrep}/bin/rg -qF -- '--squash --delete-branch --match-head-commit' ${./scripts/auto-release-merge.nu}
                 touch $out
               '';
         }
