@@ -72,6 +72,22 @@ export def check-run-jobs-passed [jobs] {
   }
 }
 
+# Same-repo open auto-release PRs targeting main on head_branch (ignores forks).
+export def select-open-auto-release-prs [prs, repo: string, head_branch: string] {
+  if not (is-auto-release-branch $head_branch) {
+    return []
+  }
+
+  $prs | where {|pr|
+    let state = ($pr | get -o state | default "open")
+    let base_ref = ($pr | get -o base.ref | default "")
+    let pr_head_ref = ($pr | get -o head.ref | default "")
+    let pr_head_repo = ($pr | get -o head.repo.full_name | default "")
+
+    ($state == "open") and ($base_ref == "main") and ($pr_head_ref == $head_branch) and ($pr_head_repo == $repo)
+  }
+}
+
 # Narrow open PRs down to the single same-repo, non-draft auto-release PR targeting main at head_sha.
 export def select-auto-merge-pr [prs, repo: string, head_branch: string, head_sha: string] {
   if not (is-auto-release-branch $head_branch) {
@@ -79,12 +95,32 @@ export def select-auto-merge-pr [prs, repo: string, head_branch: string, head_sh
   }
 
   $prs | where {|pr|
+    let state = ($pr | get -o state | default "open")
     let is_draft = ($pr | get -o draft | default false)
     let base_ref = ($pr | get -o base.ref | default "")
     let pr_head_ref = ($pr | get -o head.ref | default "")
     let pr_head_sha = ($pr | get -o head.sha | default "")
     let pr_head_repo = ($pr | get -o head.repo.full_name | default "")
 
-    (not $is_draft) and ($base_ref == "main") and ($pr_head_ref == $head_branch) and ($pr_head_sha == $head_sha) and ($pr_head_repo == $repo)
+    ($state == "open") and (not $is_draft) and ($base_ref == "main") and ($pr_head_ref == $head_branch) and ($pr_head_sha == $head_sha) and ($pr_head_repo == $repo)
+  }
+}
+
+# Find already-merged same-repo auto-release PRs targeting main (optionally pinned to head_sha) for tag recovery.
+export def select-merged-auto-release-pr [prs, repo: string, head_branch: string, head_sha: string = ""] {
+  if not (is-auto-release-branch $head_branch) {
+    return []
+  }
+
+  $prs | where {|pr|
+    let base_ref = ($pr | get -o base.ref | default "")
+    let pr_head_ref = ($pr | get -o head.ref | default "")
+    let pr_head_sha = ($pr | get -o head.sha | default "")
+    let pr_head_repo = ($pr | get -o head.repo.full_name | default "")
+    let merged_at = ($pr | get -o merged_at | default null)
+    let merge_sha = ($pr | get -o merge_commit_sha | default "")
+    let sha_matches = (($head_sha | is-empty) or ($pr_head_sha == $head_sha))
+
+    ($merged_at != null) and (not ($merge_sha | is-empty)) and ($base_ref == "main") and ($pr_head_ref == $head_branch) and ($pr_head_repo == $repo) and $sha_matches
   }
 }

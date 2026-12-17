@@ -177,6 +177,36 @@ def main [] {
   expect ($final_beta3 | str contains "b06-patched") "3-patch result must keep patch-beta"
   expect ($final_beta3 | str contains "b08-gamma") "3-patch result must keep patch-gamma"
 
+  # Case 6: Patch modifies a tracked file AND adds a new file matching .gitignore.
+  let ign_repo = ($fixture | path join "ignored-upstream")
+  let ign_overlay = ($fixture | path join "ignored-overlay")
+  mkdir ($ign_overlay | path join "patches")
+  init-fixture-repo $ign_repo
+  "*.ignored\n" | save -f ($ign_repo | path join ".gitignore")
+  $beta_base | save -f ($ign_repo | path join "beta.txt")
+  run-git $ign_repo ["add" "-A"] | ignore
+  run-git $ign_repo ["commit" "--quiet" "-m" "base with gitignore"] | ignore
+  let ign_old = (run-git $ign_repo ["rev-parse" "HEAD"])
+
+  $beta_patched | save -f ($ign_repo | path join "beta.txt")
+  "secret-payload\n" | save -f ($ign_repo | path join "carried.ignored")
+  run-git $ign_repo ["add" "-f" "beta.txt" "carried.ignored"] | ignore
+  let ign_patch_path = ($ign_overlay | path join "patches/with-ignored.patch")
+  ^git -C $ign_repo diff --cached --binary out> $ign_patch_path
+
+  run-git $ign_repo ["reset" "--hard" "--quiet" $ign_old] | ignore
+  run-git $ign_repo ["clean" "-fdx" "--quiet"] | ignore
+  $beta_context_changed | save -f ($ign_repo | path join "beta.txt")
+  run-git $ign_repo ["commit" "--quiet" "-am" "upstream context change with gitignore"] | ignore
+  let ign_new = (run-git $ign_repo ["rev-parse" "HEAD"])
+
+  let ign_res = (rebase-patches $ign_repo $ign_overlay $ign_old $ign_new [{ name: "with-ignored", file: "patches/with-ignored.patch" }])
+  expect $ign_res.ok $"ignored-file rebase should succeed, got ($ign_res.reason): ($ign_res.message)"
+  expect (($ign_res.refreshed | get name) == ["with-ignored"]) "with-ignored patch should be refreshed"
+  let refreshed_ign_patch = (open --raw $ign_res.refreshed.0.staged_file)
+  expect ($refreshed_ign_patch | str contains "carried.ignored") "refreshed patch must retain newly added ignored file"
+  expect (($ign_repo | path join "carried.ignored") | path exists) "final staged tree must contain newly added ignored file"
+
   rm -rf $fixture
-  print "PASS: direct offset, selective 3-way rebase refresh, true conflict abort, upstream-adopted rejection, and cumulative stack rebase all verified"
+  print "PASS: direct offset, selective 3-way rebase refresh, true conflict abort, upstream-adopted rejection, cumulative stack rebase, and ignored-file preservation all verified"
 }

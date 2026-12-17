@@ -38,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
-            git diff --name-only "${BASE_SHA}...HEAD" | bash scripts/ci/check-paths.sh >> "$GITHUB_OUTPUT"
+            git diff --no-renames --name-only -z "${BASE_SHA}...HEAD" | bash scripts/ci/check-paths.sh >> "$GITHUB_OUTPUT"
           else
             bash scripts/ci/check-paths.sh < /dev/null >> "$GITHUB_OUTPUT"
           fi

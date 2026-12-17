@@ -25,16 +25,25 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      GH_TOKEN: ${{ secrets.RELEASE_PUSH_TOKEN || github.token }}
+      GH_TOKEN: ${{ secrets.RELEASE_PUSH_TOKEN }}
       UPSTREAM_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.upstream_tag || '' }}
       NIX_CONFIG: "cores = 2"
 
     steps:
+      - name: Require RELEASE_PUSH_TOKEN
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo "::error::RELEASE_PUSH_TOKEN secret is required so auto-release PRs and tags trigger downstream check.yml and release.yml workflows" >&2
+            exit 1
+          fi
+
       - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ secrets.RELEASE_PUSH_TOKEN || github.token }}
+          token: ${{ secrets.RELEASE_PUSH_TOKEN }}
 
       - name: Free runner disk space
         shell: bash

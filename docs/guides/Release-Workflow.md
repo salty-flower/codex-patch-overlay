@@ -175,7 +175,8 @@ or the protocol it speaks before mixing it with a patched `codex`.
 
 ## `RELEASE_PUSH_TOKEN`
 
-Read by `auto-release.yml` (commit/tag/PR/dispatch), `auto-release-merge.yml` (squash-merge/tag), and `release.yml`'s publish checkout and release upload, falling back to `github.token` when unset.
+Required by `auto-release.yml` (commit/tag/PR/dispatch) and `auto-release-merge.yml` (squash-merge/tag) so PR creation and tag pushes trigger downstream `check.yml` and `release.yml` workflows (which `GITHUB_TOKEN` suppresses).
+Also read by `release.yml`'s publish checkout and release upload, where it still falls back to `github.token` when unset.
 
 Fine-grained PAT requirements, repo-scoped to `codex-patch-overlay`:
 

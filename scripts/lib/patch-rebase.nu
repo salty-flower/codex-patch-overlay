@@ -113,7 +113,7 @@ export def rebase-patches [
 
   for patch in $patches {
     let patch_path = ([$root $patch.file] | path join)
-    let check = (^git -C $stage apply --check $patch_path | complete)
+    let check = (^git -C $stage apply --check --index $patch_path | complete)
     if $check.exit_code != 0 {
       return {
         ok: false
@@ -124,8 +124,7 @@ export def rebase-patches [
         out_dir: $refreshed_dir
       }
     }
-    run-git $stage ["apply" $patch_path] | ignore
-    run-git $stage ["add" "-A"] | ignore
+    run-git $stage ["apply" "--index" $patch_path] | ignore
     run-git $stage ["commit" "--quiet" "--no-verify" "-m" $"patch: ($patch.name)"] | ignore
   }
 
@@ -214,11 +213,10 @@ export def rebase-patches [
     reset-tree $verify_wt $prev
 
     mut keep_old = false
-    let old_check = (^git -C $verify_wt apply --check $old_patch_path | complete)
+    let old_check = (^git -C $verify_wt apply --check --index $old_patch_path | complete)
     if $old_check.exit_code == 0 {
-      let old_apply = (^git -C $verify_wt apply $old_patch_path | complete)
+      let old_apply = (^git -C $verify_wt apply --index $old_patch_path | complete)
       if $old_apply.exit_code == 0 {
-        run-git $verify_wt ["add" "-A"] | ignore
         let actual_tree = (run-git $verify_wt ["write-tree"])
         if $actual_tree == $expected_tree {
           $keep_old = true
@@ -234,9 +232,8 @@ export def rebase-patches [
       let staged_file = ($refreshed_dir | path join $"($patch.name).patch")
       ^git -C $stage diff --binary $prev $curr out> $staged_file
 
-      run-git $verify_wt ["apply" "--check" $staged_file] | ignore
-      run-git $verify_wt ["apply" $staged_file] | ignore
-      run-git $verify_wt ["add" "-A"] | ignore
+      run-git $verify_wt ["apply" "--check" "--index" $staged_file] | ignore
+      run-git $verify_wt ["apply" "--index" $staged_file] | ignore
       let replayed_tree = (run-git $verify_wt ["write-tree"])
       if $replayed_tree != $expected_tree {
         run-git $stage ["worktree" "remove" "--force" $verify_wt] | ignore
@@ -267,10 +264,9 @@ export def rebase-patches [
   let expected_final_tree = (run-git $stage ["rev-parse" $"($rebased_commits | last)^{tree}"])
   reset-tree $stage $target_sha
   for patch_path in $final_patch_paths {
-    run-git $stage ["apply" "--check" $patch_path] | ignore
-    run-git $stage ["apply" $patch_path] | ignore
+    run-git $stage ["apply" "--check" "--index" $patch_path] | ignore
+    run-git $stage ["apply" "--index" $patch_path] | ignore
   }
-  run-git $stage ["add" "-A"] | ignore
   let actual_final_tree = (run-git $stage ["write-tree"])
   run-git $stage ["reset" "--quiet"] | ignore
 

@@ -25,17 +25,26 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      GH_TOKEN: ${{ secrets.RELEASE_PUSH_TOKEN || github.token }}
+      GH_TOKEN: ${{ secrets.RELEASE_PUSH_TOKEN }}
       HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
       HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
       CHECK_RUN_ID: ${{ github.event.workflow_run.id }}
 
     steps:
+      - name: Require RELEASE_PUSH_TOKEN
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo "::error::RELEASE_PUSH_TOKEN secret is required so release tags pushed after squash-merge trigger release.yml" >&2
+            exit 1
+          fi
+
       - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ secrets.RELEASE_PUSH_TOKEN || github.token }}
+          token: ${{ secrets.RELEASE_PUSH_TOKEN }}
 
       - uses: ./.github/actions/install-nix
 

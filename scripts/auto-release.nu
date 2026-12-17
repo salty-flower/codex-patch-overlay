@@ -76,12 +76,31 @@ def release-build-active [repo: string, tag: string] {
   (active-release-builds ($result.stdout | from json) $tag | length) > 0
 }
 
-def open-auto-release-prs [repo: string, branch: string] {
-  let result = (^gh pr list --repo $repo --head $branch --base main --state open --json number,url | complete)
+def remote-branch-sha [branch: string] {
+  let result = (^git ls-remote --heads origin $branch | complete)
   if $result.exit_code != 0 {
-    fail $"failed to list open pull requests for ($branch): ($result.stderr)"
+    fail $"failed to query remote branch ($branch): ($result.stderr)"
+  }
+  let trimmed = ($result.stdout | str trim)
+  if ($trimmed | is-empty) {
+    ""
+  } else {
+    $trimmed | lines | first | split row "\t" | first | str trim
+  }
+}
+
+def query-auto-release-prs [repo: string, branch: string, state: string] {
+  let owner = ($repo | split row "/" | first)
+  let result = (^gh api $"/repos/($repo)/pulls?state=($state)&base=main&head=($owner):($branch)&per_page=20" | complete)
+  if $result.exit_code != 0 {
+    fail $"failed to list ($state) pull requests for ($branch): ($result.stderr)"
   }
   $result.stdout | from json
+}
+
+def open-auto-release-prs [repo: string, branch: string] {
+  let prs = (query-auto-release-prs $repo $branch "open")
+  select-open-auto-release-prs $prs $repo $branch
 }
 
 def write-output [release_tag: string, upstream_tag: string, dispatch_release: bool] {
@@ -333,12 +352,14 @@ def main [
   }
 
   let pr_branch = (auto-release-branch $target_tag)
+  mut initial_remote_branch_sha = ""
   if $target_tag != $current_tag {
     let existing_prs = (open-auto-release-prs $repo $pr_branch)
     if (($existing_prs | length) > 0) {
-      print $"auto-release PR already open for ($target_tag): ($existing_prs.0.url)"
+      print $"auto-release PR already open for ($target_tag): ($existing_prs.0.html_url)"
       return
     }
+    $initial_remote_branch_sha = (remote-branch-sha $pr_branch)
   }
 
   let patches = (enabled-patches $manifest)
@@ -425,7 +446,17 @@ def main [
 
     let title = $"codex: release (tag-version $target_tag) ($patch_suffix)"
     ^git commit -m $title
-    ^git push --force origin $"HEAD:refs/heads/($pr_branch)"
+
+    # Re-check open same-repo PRs and enforce --force-with-lease against the branch SHA
+    # observed at the start of this run so concurrent manual work is never overwritten.
+    let concurrent_prs = (open-auto-release-prs $repo $pr_branch)
+    if (($concurrent_prs | length) > 0) {
+      print $"auto-release PR opened concurrently for ($target_tag): ($concurrent_prs.0.html_url); skipping push"
+      return
+    }
+
+    let lease = $"refs/heads/($pr_branch):($initial_remote_branch_sha)"
+    ^git push $"--force-with-lease=($lease)" origin $"HEAD:refs/heads/($pr_branch)"
 
     let pr_body = (build-pr-body $release_tag $upstream_repo $target_tag $upstream.sha $refreshed_names $kept)
     ^gh pr create --repo $repo --base main --head $pr_branch --title $title --body $pr_body
@@ -445,15 +476,31 @@ def main [
   ^git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
   ^git add $manifest_path $record_path
 
+  mut tag_target = "HEAD"
   let staged = (^git diff --cached --quiet | complete)
   if $staged.exit_code != 0 {
     ^git commit -m $"codex: release (tag-version $target_tag) ($patch_suffix)"
     ^git push origin HEAD:main
-  } else if $target_tag != $current_tag {
+  } else if $target_tag == $current_tag {
+    # If a merged auto-release PR already landed this release on main without its tag,
+    # tag its exact squash commit rather than whatever later commit is currently at HEAD.
+    let closed_prs = (query-auto-release-prs $repo $pr_branch "closed")
+    let merged_prs = (select-merged-auto-release-pr $closed_prs $repo $pr_branch)
+    if (($merged_prs | length) > 0) {
+      let merge_sha = $merged_prs.0.merge_commit_sha
+      let has_commit = (^git cat-file -e $"($merge_sha)^{commit}" | complete)
+      let is_ancestor = (^git merge-base --is-ancestor $merge_sha HEAD | complete)
+      if ($has_commit.exit_code != 0) or ($is_ancestor.exit_code != 0) {
+        fail $"merged auto-release commit ($merge_sha) for ($target_tag) is not reachable from HEAD"
+      }
+      $tag_target = $merge_sha
+      print $"tagging exact merged auto-release commit ($tag_target) for ($release_tag)"
+    }
+  } else {
     fail $"no release changes staged for ($release_tag)"
   }
 
-  ^git tag -a $release_tag -m $release_tag
+  ^git tag -a $release_tag $tag_target -m $release_tag
   ^git push origin $release_tag
   # Pushing the new tag triggers release.yml through its push event. Only an
   # existing tag with a missing release needs an explicit workflow dispatch.

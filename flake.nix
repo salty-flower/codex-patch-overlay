@@ -237,7 +237,11 @@
                 ${pkgs.yq-go}/bin/yq -e '.jobs."merge-and-tag".if | contains("head_repository.full_name == github.repository")' ${./.github/workflows/auto-release-merge.yml} > /dev/null
                 ${pkgs.yq-go}/bin/yq -e '.jobs."merge-and-tag".if | contains("auto-release/rust-v")' ${./.github/workflows/auto-release-merge.yml} > /dev/null
                 ${pkgs.yq-go}/bin/yq -e '(.jobs | has("changes")) and (.jobs | has("nix-fast")) and (.jobs | has("nix-build")) and (.jobs | has("test"))' ${./.github/workflows/check.yml} > /dev/null
+                ${pkgs.ripgrep}/bin/rg -qF -- '--no-renames --name-only -z' ${./.github/workflows/check.yml}
                 ${pkgs.ripgrep}/bin/rg -qF -- '--squash --delete-branch --match-head-commit' ${./scripts/auto-release-merge.nu}
+                ${pkgs.ripgrep}/bin/rg -qF -- '--force-with-lease=' ${./scripts/auto-release.nu}
+                ! ${pkgs.ripgrep}/bin/rg -qF -- '|| github.token' ${./.github/workflows/auto-release.yml}
+                ! ${pkgs.ripgrep}/bin/rg -qF -- '|| github.token' ${./.github/workflows/auto-release-merge.yml}
                 touch $out
               '';
         }

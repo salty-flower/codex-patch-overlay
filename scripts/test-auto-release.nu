@@ -74,39 +74,71 @@ def main [] {
   let sha = "abcdef1234567890"
   let good_pr = {
     number: 42
+    state: "open"
     draft: false
     base: { ref: "main" }
     head: { ref: $branch, sha: $sha, repo: { full_name: $repo } }
   }
   let fork_pr = {
     number: 43
+    state: "open"
     draft: false
     base: { ref: "main" }
     head: { ref: $branch, sha: $sha, repo: { full_name: "attacker/codex-patch-overlay" } }
   }
   let draft_pr = {
     number: 44
+    state: "open"
     draft: true
     base: { ref: "main" }
     head: { ref: $branch, sha: $sha, repo: { full_name: $repo } }
   }
   let stale_sha_pr = {
     number: 45
+    state: "open"
     draft: false
     base: { ref: "main" }
     head: { ref: $branch, sha: "0000000000000000", repo: { full_name: $repo } }
   }
   let wrong_base_pr = {
     number: 46
+    state: "open"
     draft: false
     base: { ref: "other" }
     head: { ref: $branch, sha: $sha, repo: { full_name: $repo } }
   }
+  let merged_pr = {
+    number: 47
+    state: "closed"
+    draft: false
+    merged_at: "2026-12-17T10:00:00Z"
+    merge_commit_sha: "1111222233334444"
+    base: { ref: "main" }
+    head: { ref: $branch, sha: $sha, repo: { full_name: $repo } }
+  }
+  let fork_merged_pr = {
+    number: 48
+    state: "closed"
+    draft: false
+    merged_at: "2026-12-17T10:00:00Z"
+    merge_commit_sha: "5555666677778888"
+    base: { ref: "main" }
+    head: { ref: $branch, sha: $sha, repo: { full_name: "attacker/codex-patch-overlay" } }
+  }
 
-  let selected = (select-auto-merge-pr [$fork_pr $draft_pr $stale_sha_pr $wrong_base_pr $good_pr] $repo $branch $sha)
-  expect (($selected | length) == 1) "only the exact same-repo non-draft main-targeting PR at head_sha should match"
+  let open_only = (select-open-auto-release-prs [$fork_pr $wrong_base_pr $merged_pr $draft_pr $good_pr] $repo $branch)
+  expect (($open_only | length) == 2) "open duplicate-PR guard must ignore forks, wrong base, and closed PRs while keeping same-repo drafts and open PRs"
+
+  let selected = (select-auto-merge-pr [$fork_pr $draft_pr $stale_sha_pr $wrong_base_pr $merged_pr $good_pr] $repo $branch $sha)
+  expect (($selected | length) == 1) "only the exact same-repo non-draft open main-targeting PR at head_sha should match"
   expect ($selected.0.number == 42) "matched PR should be #42"
   expect ((select-auto-merge-pr [$good_pr] $repo "feature/other" $sha | length) == 0) "non-auto-release branch must never match"
 
-  print "PASS: release suffix, version order, retry guard, branch parsing, check job gate, and auto-merge PR filter all verified"
+  let recovered = (select-merged-auto-release-pr [$fork_merged_pr $good_pr $merged_pr] $repo $branch $sha)
+  expect (($recovered | length) == 1) "merged PR recovery must match only same-repo merged PR at head_sha"
+  expect ($recovered.0.merge_commit_sha == "1111222233334444") "recovered merge_commit_sha should match #47"
+  expect ((select-merged-auto-release-pr [$merged_pr] $repo $branch "other-sha" | length) == 0) "merged PR recovery with mismatched head_sha must return empty"
+  expect ((select-merged-auto-release-pr [$fork_merged_pr $merged_pr] $repo $branch | length) == 1) "merged PR recovery without head_sha filter must still ignore forks"
+
+  print "PASS: release suffix, version order, retry guard, branch parsing, check job gate, duplicate PR guard, auto-merge filter, and merged PR recovery all verified"
 }
