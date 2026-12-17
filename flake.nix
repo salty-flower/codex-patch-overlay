@@ -216,10 +216,39 @@
             touch $out
           '';
           auto-release =
-            pkgs.runCommand "codex-auto-release-check" { nativeBuildInputs = [ pkgs.nushell ]; }
+            pkgs.runCommand "codex-auto-release-check"
+              {
+                nativeBuildInputs = [
+                  pkgs.bash
+                  pkgs.git
+                  pkgs.nushell
+                  pkgs.ripgrep
+                  pkgs.yq-go
+                ];
+              }
               ''
-                # Copy the whole directory so the test can `use` its sibling lib/ module.
+                # Copy the whole directory so the tests can `use` sibling lib/ modules.
                 nu --no-config-file ${./scripts}/test-auto-release.nu
+                nu --no-config-file ${./scripts}/test-patch-rebase.nu
+                nu --no-config-file ${./scripts}/test-merge-verify.nu
+                bash ${./scripts/ci/test-check-paths.sh} ${./scripts/ci/check-paths.sh}
+
+                ${pkgs.yq-go}/bin/yq -e '.permissions."pull-requests" == "write"' ${./.github/workflows/auto-release.yml} > /dev/null
+                ${pkgs.yq-go}/bin/yq -e '(.on.workflow_run.workflows | length) == 1 and .on.workflow_run.workflows[0] == "check"' ${./.github/workflows/auto-release-merge.yml} > /dev/null
+                ${pkgs.yq-go}/bin/yq -e '.jobs."merge-and-tag".if | contains("head_repository.full_name == github.repository")' ${./.github/workflows/auto-release-merge.yml} > /dev/null
+                ${pkgs.yq-go}/bin/yq -e '.jobs."merge-and-tag".if | contains("auto-release/rust-v")' ${./.github/workflows/auto-release-merge.yml} > /dev/null
+                ${pkgs.yq-go}/bin/yq -e '(.jobs | has("changes")) and (.jobs | has("nix-fast")) and (.jobs | has("nix-build")) and (.jobs | has("test"))' ${./.github/workflows/check.yml} > /dev/null
+                ${pkgs.ripgrep}/bin/rg -qF -- '--no-renames --name-only -z' ${./.github/workflows/check.yml}
+                ${pkgs.ripgrep}/bin/rg -qF -- '--squash --delete-branch --match-head-commit' ${./scripts/auto-release-merge.nu}
+                ${pkgs.ripgrep}/bin/rg -qF -- '--force-with-lease=' ${./scripts/auto-release.nu}
+                if ${pkgs.ripgrep}/bin/rg -qF -- '|| github.token' ${./.github/workflows/auto-release.yml}; then
+                  echo "auto-release.yml must not fall back to github.token" >&2
+                  exit 1
+                fi
+                if ${pkgs.ripgrep}/bin/rg -qF -- '|| github.token' ${./.github/workflows/auto-release-merge.yml}; then
+                  echo "auto-release-merge.yml must not fall back to github.token" >&2
+                  exit 1
+                fi
                 touch $out
               '';
         }
