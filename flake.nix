@@ -230,6 +230,7 @@
                 # Copy the whole directory so the tests can `use` sibling lib/ modules.
                 nu --no-config-file ${./scripts}/test-auto-release.nu
                 nu --no-config-file ${./scripts}/test-patch-rebase.nu
+                nu --no-config-file ${./scripts}/test-merge-verify.nu
                 bash ${./scripts/ci/test-check-paths.sh} ${./scripts/ci/check-paths.sh}
 
                 ${pkgs.yq-go}/bin/yq -e '.permissions."pull-requests" == "write"' ${./.github/workflows/auto-release.yml} > /dev/null
@@ -240,8 +241,14 @@
                 ${pkgs.ripgrep}/bin/rg -qF -- '--no-renames --name-only -z' ${./.github/workflows/check.yml}
                 ${pkgs.ripgrep}/bin/rg -qF -- '--squash --delete-branch --match-head-commit' ${./scripts/auto-release-merge.nu}
                 ${pkgs.ripgrep}/bin/rg -qF -- '--force-with-lease=' ${./scripts/auto-release.nu}
-                ! ${pkgs.ripgrep}/bin/rg -qF -- '|| github.token' ${./.github/workflows/auto-release.yml}
-                ! ${pkgs.ripgrep}/bin/rg -qF -- '|| github.token' ${./.github/workflows/auto-release-merge.yml}
+                if ${pkgs.ripgrep}/bin/rg -qF -- '|| github.token' ${./.github/workflows/auto-release.yml}; then
+                  echo "auto-release.yml must not fall back to github.token" >&2
+                  exit 1
+                fi
+                if ${pkgs.ripgrep}/bin/rg -qF -- '|| github.token' ${./.github/workflows/auto-release-merge.yml}; then
+                  echo "auto-release-merge.yml must not fall back to github.token" >&2
+                  exit 1
+                fi
                 touch $out
               '';
         }

@@ -2,6 +2,7 @@
 
 use lib/release.nu *
 use lib/patch-rebase.nu *
+use lib/merge-verify.nu *
 
 const FAKE_SHA256 = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 
@@ -360,6 +361,38 @@ def main [
       return
     }
     $initial_remote_branch_sha = (remote-branch-sha $pr_branch)
+  } else {
+    # Recovery path before mutating manifest or writing date-stamped records:
+    # if an auto-release PR for this exact release was already squash-merged to main
+    # without its tag, verify its exact tested tree and manifest and tag that commit.
+    let closed_prs = (query-auto-release-prs $repo $pr_branch "closed")
+    let merged_prs = (select-merged-auto-release-pr $closed_prs $repo $pr_branch)
+    for pr in $merged_prs {
+      let pr_number = ($pr.number | into string)
+      let merge_sha = $pr.merge_commit_sha
+      let head_sha = $pr.head.sha
+      ^git fetch origin main $"refs/pull/($pr_number)/head" --tags
+
+      let verified = (verify-merged-pr-commit $merge_sha $head_sha $target_tag --expected-patch-suffix $patch_suffix --main-ref "origin/main")
+      if $verified.ok {
+        if $apply {
+          ^git config user.name "github-actions[bot]"
+          ^git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ^git tag -a $release_tag $merge_sha -m $release_tag
+          ^git push origin $release_tag
+          print $"recovered release tag ($release_tag) at merged PR #($pr_number) commit ($merge_sha)"
+          write-output $release_tag $target_tag false
+        } else {
+          print $"dry run: would recover release tag ($release_tag) at merged PR #($pr_number) commit ($merge_sha)"
+        }
+        return
+      } else if $verified.reason == "patch-suffix-mismatch" {
+        # An earlier patch release (e.g. patch.1) for this upstream tag is not a match for a newer suffix (e.g. patch.2).
+        continue
+      } else {
+        fail $"merged auto-release PR #($pr_number) failed recovery verification [($verified.reason)]: ($verified.message)"
+      }
+    }
   }
 
   let patches = (enabled-patches $manifest)
@@ -476,31 +509,15 @@ def main [
   ^git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
   ^git add $manifest_path $record_path
 
-  mut tag_target = "HEAD"
   let staged = (^git diff --cached --quiet | complete)
   if $staged.exit_code != 0 {
     ^git commit -m $"codex: release (tag-version $target_tag) ($patch_suffix)"
     ^git push origin HEAD:main
-  } else if $target_tag == $current_tag {
-    # If a merged auto-release PR already landed this release on main without its tag,
-    # tag its exact squash commit rather than whatever later commit is currently at HEAD.
-    let closed_prs = (query-auto-release-prs $repo $pr_branch "closed")
-    let merged_prs = (select-merged-auto-release-pr $closed_prs $repo $pr_branch)
-    if (($merged_prs | length) > 0) {
-      let merge_sha = $merged_prs.0.merge_commit_sha
-      let has_commit = (^git cat-file -e $"($merge_sha)^{commit}" | complete)
-      let is_ancestor = (^git merge-base --is-ancestor $merge_sha HEAD | complete)
-      if ($has_commit.exit_code != 0) or ($is_ancestor.exit_code != 0) {
-        fail $"merged auto-release commit ($merge_sha) for ($target_tag) is not reachable from HEAD"
-      }
-      $tag_target = $merge_sha
-      print $"tagging exact merged auto-release commit ($tag_target) for ($release_tag)"
-    }
-  } else {
+  } else if $target_tag != $current_tag {
     fail $"no release changes staged for ($release_tag)"
   }
 
-  ^git tag -a $release_tag $tag_target -m $release_tag
+  ^git tag -a $release_tag -m $release_tag
   ^git push origin $release_tag
   # Pushing the new tag triggers release.yml through its push event. Only an
   # existing tag with a missing release needs an explicit workflow dispatch.

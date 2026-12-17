@@ -1,6 +1,7 @@
 #!/usr/bin/env nu
 
 use lib/release.nu *
+use lib/merge-verify.nu *
 
 def fail [message: string] {
   error make { msg: $message }
@@ -101,36 +102,13 @@ def main [
   }
 
   ^git fetch origin main $"refs/pull/($pr_number)/head" --tags
-  let has_commit = (^git cat-file -e $"($merge_sha)^{commit}" | complete)
-  if $has_commit.exit_code != 0 {
-    fail $"merge commit ($merge_sha) was not fetched from origin"
+
+  let verified = (verify-merged-pr-commit $merge_sha $head_sha $upstream_tag --main-ref "origin/main")
+  if not $verified.ok {
+    fail $"merged PR #($pr_number) verification failed [($verified.reason)]: ($verified.message)"
   }
 
-  let is_ancestor = (^git merge-base --is-ancestor $merge_sha origin/main | complete)
-  if $is_ancestor.exit_code != 0 {
-    fail $"merge commit ($merge_sha) is not reachable from origin/main"
-  }
-
-  # Verify the merged commit's tree is byte-for-byte identical to the tested PR head tree,
-  # catching any concurrent push to main that raced with gh pr merge.
-  let tested_tree = (^git rev-parse $"($head_sha)^{tree}" | str trim)
-  let merged_tree = (^git rev-parse $"($merge_sha)^{tree}" | str trim)
-  if $merged_tree != $tested_tree {
-    fail $"merged tree ($merged_tree) at ($merge_sha) does not match tested PR head tree ($tested_tree) at ($head_sha); refusing to tag"
-  }
-
-  let manifest = (^git show $"($merge_sha):patches/manifest.toml" | from toml)
-  let enabled = ($manifest.patches | where enabled == true)
-  if (($enabled | length) == 0) {
-    fail $"merged manifest at ($merge_sha) has no enabled patches"
-  }
-
-  let bases = ($enabled | get upstream_base | uniq)
-  if (($bases | length) != 1) or ($bases.0 != $upstream_tag) {
-    fail $"merged manifest upstream_base mismatch: expected ($upstream_tag), got ($bases | str join ', ')"
-  }
-
-  let release_tag = $"codex-(tag-version $upstream_tag)-($manifest.release.patch_suffix)"
+  let release_tag = $verified.release_tag
   if (remote-tag-exists $release_tag) {
     print $"release tag already exists: ($release_tag)"
     return
