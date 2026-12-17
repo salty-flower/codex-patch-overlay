@@ -225,7 +225,7 @@ def write-record [
         $"- Refreshed patches via conflict-free 3-way rebase: ($refreshed_list)."
         "- Unchanged patches kept byte-identical after exact tree verification."
         "- `nix flake check --all-systems` passed before opening the auto-release PR."
-        "- PR squash-merge and tagging wait for `check.yml` (`nix` and `test`) to pass."
+        "- PR squash-merge and tagging wait for `check.yml` (`nix-fast`, `nix-build`, and `test`) to pass."
       ]
     })
     let body = ([
@@ -282,7 +282,7 @@ def build-pr-body [
     "### Gate"
     ""
     "- `nix flake check --all-systems` and `scripts/ci/check-package-contract.sh` passed before opening this PR."
-    $"- Once `check.yml` `nix` and `test` jobs succeed on this commit, `auto-release-merge.yml` will squash-merge this PR and push `($release_tag)` to trigger `release.yml`."
+    $"- Once `check.yml` `nix-fast`, `nix-build`, and `test` jobs succeed on this commit, `auto-release-merge.yml` will squash-merge this PR and push `($release_tag)` to trigger `release.yml`."
     "- Convert this PR to Draft to pause auto-merge."
   ] | str join (char nl)
 }

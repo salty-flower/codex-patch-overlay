@@ -19,19 +19,81 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  nix:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      nix_build: ${{ steps.filter.outputs.nix_build }}
+      test: ${{ steps.filter.outputs.test }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Classify changed paths
+        id: filter
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            git diff --name-only "${BASE_SHA}...HEAD" | bash scripts/ci/check-paths.sh >> "$GITHUB_OUTPUT"
+          else
+            bash scripts/ci/check-paths.sh < /dev/null >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
+  nix-fast:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/install-nix
       - run: nix develop --command nu scripts/check-editable-enter-queue.nu
-      - run: nix flake check --all-systems
+      - run: nix develop --command nu scripts/check-manifest-fields.nu
+      - run: nix flake check --all-systems --no-build
+      - name: Build lightweight Nix checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          nix build --no-link \
+            .#checks.x86_64-linux.manifest \
+            .#checks.x86_64-linux.latest-release-ref \
+            .#checks.x86_64-linux.release-binaries \
+            .#checks.x86_64-linux.auto-release \
+            .#checks.x86_64-linux.upstream-package-contract
 
-  # `nix flake check` builds the patched package with its `doCheck` disabled, so
+  nix-build:
+    needs: changes
+    if: needs.changes.outputs.nix_build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - name: Free runner disk space
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h / /tmp
+      - uses: ./.github/actions/install-nix
+      - name: Build patched Codex and validate package layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Cap Cargo/Nix build parallelism to match release.yml and keep peak
+          # link memory within the 16 GiB GitHub-hosted runner budget.
+          nix build --no-link --cores 2 \
+            .#checks.x86_64-linux.codex-patched \
+            .#checks.x86_64-linux.package-layout
+
+  # `nix-build` builds the patched package with its `doCheck` disabled, so
   # no bundled test runs in the nix gate and a broken test can ship unnoticed.
   # Build the same patched tree outside nix and run the tests the enabled
   # patches add.
   test:
+    needs: changes
+    if: needs.changes.outputs.test == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:

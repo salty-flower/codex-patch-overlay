@@ -59,7 +59,7 @@ export def check-run-jobs-passed [jobs] {
     return false
   }
 
-  let required = ["nix" "test"]
+  let required = ["nix-fast" "nix-build" "test"]
   let names = ($jobs | get name)
   for req in $required {
     if not ($req in $names) {

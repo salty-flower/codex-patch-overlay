@@ -42,18 +42,29 @@ def main [] {
 
   # Required check.yml jobs gate.
   let passing_jobs = [
-    { name: "nix", status: "completed", conclusion: "success" }
+    { name: "changes", status: "completed", conclusion: "success" }
+    { name: "nix-fast", status: "completed", conclusion: "success" }
+    { name: "nix-build", status: "completed", conclusion: "success" }
     { name: "test", status: "completed", conclusion: "success" }
   ]
-  expect (check-run-jobs-passed $passing_jobs) "completed succeeding nix and test jobs should pass gate"
+  expect (check-run-jobs-passed $passing_jobs) "completed succeeding nix-fast, nix-build, and test jobs should pass gate"
   expect (not (check-run-jobs-passed [])) "empty job list must fail gate"
-  expect (not (check-run-jobs-passed [{ name: "nix", status: "completed", conclusion: "success" }])) "missing test job must fail gate"
   expect (not (check-run-jobs-passed [
-    { name: "nix", status: "completed", conclusion: "success" }
-    { name: "test", status: "completed", conclusion: "skipped" }
-  ])) "skipped test job must fail gate"
+    { name: "nix-fast", status: "completed", conclusion: "success" }
+    { name: "nix-build", status: "completed", conclusion: "success" }
+  ])) "missing test job must fail gate"
   expect (not (check-run-jobs-passed [
-    { name: "nix", status: "completed", conclusion: "success" }
+    { name: "nix-fast", status: "completed", conclusion: "success" }
+    { name: "test", status: "completed", conclusion: "success" }
+  ])) "missing nix-build job must fail gate"
+  expect (not (check-run-jobs-passed [
+    { name: "nix-fast", status: "completed", conclusion: "success" }
+    { name: "nix-build", status: "completed", conclusion: "skipped" }
+    { name: "test", status: "completed", conclusion: "success" }
+  ])) "skipped nix-build job must fail gate"
+  expect (not (check-run-jobs-passed [
+    { name: "nix-fast", status: "completed", conclusion: "success" }
+    { name: "nix-build", status: "completed", conclusion: "success" }
     { name: "test", status: "in_progress", conclusion: null }
   ])) "in-progress test job must fail gate"
 

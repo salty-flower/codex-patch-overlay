@@ -117,8 +117,8 @@ When a newer upstream release exists, `scripts/auto-release.nu`:
 5. Updates enabled manifest entries to the new upstream tag, commit SHA, source hash, and Cargo vendor hash, then runs `nix flake check --all-systems`.
 6. Chooses the release path based on whether any `.patch` file changed:
    - **No patch files refreshed (pure offset / clean apply)**: commits the manifest and release record directly to `main`, tags `codex-<upstream-version>-patch.1`, and pushes the tag to trigger `release.yml`.
-   - **One or more patch files refreshed via 3-way rebase**: pushes branch `auto-release/<upstream-tag>` and opens a PR against `main` without tagging yet so `check.yml` runs both `nix` and `test` (unit and integration tests).
-     When `check.yml` completes with both `nix` and `test` passing on the exact same-repo PR head SHA, `.github/workflows/auto-release-merge.yml` (`scripts/auto-release-merge.nu`) squash-merges the PR, deletes its branch, and tags the resulting squash commit on `main` to trigger `release.yml`.
+   - **One or more patch files refreshed via 3-way rebase**: pushes branch `auto-release/<upstream-tag>` and opens a PR against `main` without tagging yet so `check.yml` runs `nix-fast`, `nix-build`, and `test` (unit and integration tests).
+     When `check.yml` completes with `nix-fast`, `nix-build`, and `test` all passing on the exact same-repo PR head SHA, `.github/workflows/auto-release-merge.yml` (`scripts/auto-release-merge.nu`) squash-merges the PR, deletes its branch, and tags the resulting squash commit on `main` to trigger `release.yml`.
      Converting the PR to Draft pauses auto-merge.
 7. Lets the release workflow move `latest-release` after artifacts are published.
    The move script refuses to move the ref backward if an older release job finishes after a newer one.
