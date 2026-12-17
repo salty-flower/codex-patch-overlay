@@ -8,9 +8,10 @@ check_installed="$4"
 list_binaries="$5"
 fixture="$(mktemp -d "${TMPDIR:-/tmp}/codex-package-contract-test.XXXXXXXX")"
 trap 'rm -rf "$fixture"' EXIT
-mkdir -p "$fixture/upstream/scripts" "$fixture/upstream/codex-rs/exec-server-cli"
+mkdir -p "$fixture/upstream/scripts" "$fixture/upstream/codex-rs/scripts" "$fixture/upstream/codex-rs/exec-server-cli"
 cp -R "$upstream/scripts/codex_package" "$fixture/upstream/scripts/"
 chmod -R u+w "$fixture/upstream/scripts/codex_package"
+cp "$upstream/codex-rs/scripts/build_cargo_v8.py" "$fixture/upstream/codex-rs/scripts/"
 cp "$upstream/codex-rs/exec-server-cli/Cargo.toml" "$fixture/upstream/codex-rs/exec-server-cli/"
 
 cat >> "$fixture/upstream/scripts/codex_package/cargo.py" <<'PY'

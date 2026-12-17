@@ -53,10 +53,10 @@ index 4132cb7ff9..b512797314 100644
 +    assert_eq!(sound.command, None);
 +}
 diff --git a/codex-rs/config/src/types.rs b/codex-rs/config/src/types.rs
-index 5edf5ddd58..12df3fff18 100644
+index ce1278d2c4..47ad73720d 100644
 --- a/codex-rs/config/src/types.rs
 +++ b/codex-rs/config/src/types.rs
-@@ -875,6 +875,40 @@ pub struct TuiNotificationSettings {
+@@ -906,6 +906,40 @@ pub struct TuiNotificationSettings {
      /// regardless of focus. Defaults to `unfocused`.
      #[serde(default, rename = "notification_condition")]
      pub condition: NotificationCondition,
@@ -98,10 +98,10 @@ index 5edf5ddd58..12df3fff18 100644
  
  #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Default, JsonSchema)]
 diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index 5cb6a01ba9..3baa0c02a3 100644
+index 432513da47..d155e1d705 100644
 --- a/codex-rs/core/config.schema.json
 +++ b/codex-rs/core/config.schema.json
-@@ -5993,6 +5993,18 @@
+@@ -6073,6 +6073,18 @@
            "default": "auto",
            "description": "Notification method to use for terminal notifications. Defaults to `auto`."
          },
@@ -120,7 +120,7 @@ index 5cb6a01ba9..3baa0c02a3 100644
          "notifications": {
            "allOf": [
              {
-@@ -7358,6 +7370,25 @@
+@@ -7438,6 +7450,25 @@
        },
        "type": "object"
      },
@@ -147,10 +147,10 @@ index 5cb6a01ba9..3baa0c02a3 100644
        "additionalProperties": false,
        "description": "Pager context keybindings for transcript and static overlays.",
 diff --git a/codex-rs/tui/src/app/agents_overview.rs b/codex-rs/tui/src/app/agents_overview.rs
-index f6636976d7..4ea4691172 100644
+index c1d1b7641a..5e2cec3af5 100644
 --- a/codex-rs/tui/src/app/agents_overview.rs
 +++ b/codex-rs/tui/src/app/agents_overview.rs
-@@ -1269,6 +1269,7 @@ impl App {
+@@ -1265,6 +1265,7 @@ impl App {
              tui.set_notification_settings(
                  self.local_settings.tui.notification_settings.method,
                  self.local_settings.tui.notification_settings.condition,
@@ -159,10 +159,10 @@ index f6636976d7..4ea4691172 100644
              self.file_search
                  .update_search_dir(self.config.cwd.to_path_buf());
 diff --git a/codex-rs/tui/src/app/backend_selection.rs b/codex-rs/tui/src/app/backend_selection.rs
-index b2f84f1690..1fb6e48de1 100644
+index 2a3f6c82af..ad248ea5dc 100644
 --- a/codex-rs/tui/src/app/backend_selection.rs
 +++ b/codex-rs/tui/src/app/backend_selection.rs
-@@ -450,6 +450,7 @@ impl App {
+@@ -466,6 +466,7 @@ impl App {
          tui.set_notification_settings(
              self.local_settings.tui.notification_settings.method,
              self.local_settings.tui.notification_settings.condition,
@@ -171,10 +171,10 @@ index b2f84f1690..1fb6e48de1 100644
          if let Some(draft) = draft {
              if responsive_cloud_switch {
 diff --git a/codex-rs/tui/src/app/config_panel_tests.rs b/codex-rs/tui/src/app/config_panel_tests.rs
-index b2dd217b7d..b9d8f185b1 100644
+index 9a66bc673c..e0546ea921 100644
 --- a/codex-rs/tui/src/app/config_panel_tests.rs
 +++ b/codex-rs/tui/src/app/config_panel_tests.rs
-@@ -362,6 +362,7 @@ async fn notification_test_delay_rejects_cancelled_and_rescheduled_timers() -> R
+@@ -384,6 +384,7 @@ async fn notification_test_delay_rejects_cancelled_and_rescheduled_timers() -> R
      tui.set_notification_settings(
          codex_config::types::NotificationMethod::Bel,
          codex_config::types::NotificationCondition::Unfocused,
@@ -183,11 +183,11 @@ index b2dd217b7d..b9d8f185b1 100644
      app.chat_widget.open_config_panel();
      app.chat_widget.handle_key_event(KeyCode::Right.into());
 diff --git a/codex-rs/tui/src/app/root_view.rs b/codex-rs/tui/src/app/root_view.rs
-index e66d89c95a..d99a1eb2c2 100644
+index 21e9ddc2a3..56d275e31c 100644
 --- a/codex-rs/tui/src/app/root_view.rs
 +++ b/codex-rs/tui/src/app/root_view.rs
-@@ -408,7 +408,7 @@ impl App {
-         self.reconcile_local_permissions();
+@@ -406,7 +406,7 @@ impl App {
+         self.reconcile_local_permissions().await;
          self.refresh_server_version_overview_notice(CODEX_CLI_VERSION);
          let notify = &self.local_settings.tui.notification_settings;
 -        tui.set_notification_settings(notify.method, notify.condition);
@@ -196,10 +196,10 @@ index e66d89c95a..d99a1eb2c2 100644
              .update_search_dir(self.config.cwd.to_path_buf());
          self.remember_attached_host_project(server);
 diff --git a/codex-rs/tui/src/app/session_lifecycle.rs b/codex-rs/tui/src/app/session_lifecycle.rs
-index 32895025ca..0dda13ad50 100644
+index b0f80c5684..caa165de4e 100644
 --- a/codex-rs/tui/src/app/session_lifecycle.rs
 +++ b/codex-rs/tui/src/app/session_lifecycle.rs
-@@ -2267,6 +2267,7 @@ impl App {
+@@ -2305,6 +2305,7 @@ impl App {
          tui.set_notification_settings(
              self.local_settings.tui.notification_settings.method,
              self.local_settings.tui.notification_settings.condition,
@@ -208,10 +208,10 @@ index 32895025ca..0dda13ad50 100644
          self.file_search
              .update_search_dir(self.config.cwd.to_path_buf());
 diff --git a/codex-rs/tui/src/app/startup.rs b/codex-rs/tui/src/app/startup.rs
-index 6a67d3872e..5456408460 100644
+index 4556016fad..2381a9a04f 100644
 --- a/codex-rs/tui/src/app/startup.rs
 +++ b/codex-rs/tui/src/app/startup.rs
-@@ -397,6 +397,7 @@ impl App {
+@@ -433,6 +433,7 @@ impl App {
          tui.set_notification_settings(
              local_settings.tui.notification_settings.method,
              local_settings.tui.notification_settings.condition,
@@ -220,10 +220,10 @@ index 6a67d3872e..5456408460 100644
  
          let harness_overrides = startup_try!(normalize_harness_overrides_for_cwd(
 diff --git a/codex-rs/tui/src/app/working_directory.rs b/codex-rs/tui/src/app/working_directory.rs
-index 5aac5d147a..095690de50 100644
+index 6860f40f70..0a971379ee 100644
 --- a/codex-rs/tui/src/app/working_directory.rs
 +++ b/codex-rs/tui/src/app/working_directory.rs
-@@ -620,7 +620,7 @@ impl App {
+@@ -746,7 +746,7 @@ impl App {
          self.file_search
              .update_search_dir(self.config.cwd.to_path_buf());
          let notify = &self.local_settings.tui.notification_settings;
@@ -817,7 +817,7 @@ index 0000000000..149efcb458
 +    }
 +}
 diff --git a/codex-rs/tui/src/tui.rs b/codex-rs/tui/src/tui.rs
-index 5c81de2f6d..c39a45199f 100644
+index b4fa8430e3..35605d9f12 100644
 --- a/codex-rs/tui/src/tui.rs
 +++ b/codex-rs/tui/src/tui.rs
 @@ -49,6 +49,7 @@ use crate::insert_history::HistoryLineWrapPolicy;
@@ -828,7 +828,7 @@ index 5c81de2f6d..c39a45199f 100644
  use crate::terminal_capabilities;
  use crate::terminal_capabilities::ScrollbackStrategy;
  use crate::terminal_capabilities::keyboard_modes;
-@@ -62,6 +63,7 @@ use crate::tui::job_control::SuspendContext;
+@@ -63,6 +64,7 @@ use crate::tui::job_control::SuspendContext;
  use crate::tui::screen_size::ScreenSizePolicy;
  use codex_config::types::NotificationCondition;
  use codex_config::types::NotificationMethod;
@@ -836,7 +836,7 @@ index 5c81de2f6d..c39a45199f 100644
  
  mod alternate_screen;
  mod event_stream;
-@@ -762,6 +764,7 @@ pub struct Tui {
+@@ -763,6 +765,7 @@ pub struct Tui {
      pub(crate) probed_kitty_graphics: Option<bool>,
      notification_backend: Option<DesktopNotificationBackend>,
      notification_condition: NotificationCondition,
@@ -844,7 +844,7 @@ index 5c81de2f6d..c39a45199f 100644
      scrollback: ScrollbackStrategy,
      // When false, overlays stay on the inline screen.
      alt_screen_enabled: bool,
-@@ -852,6 +855,7 @@ impl Tui {
+@@ -853,6 +856,7 @@ impl Tui {
              probed_kitty_graphics: None,
              notification_backend: Some(detect_backend(NotificationMethod::default())),
              notification_condition: NotificationCondition::default(),
@@ -852,7 +852,7 @@ index 5c81de2f6d..c39a45199f 100644
              scrollback,
              alt_screen_enabled: true,
              owned_screen: false,
-@@ -979,9 +983,11 @@ impl Tui {
+@@ -980,9 +984,11 @@ impl Tui {
          &mut self,
          method: NotificationMethod,
          condition: NotificationCondition,
@@ -864,7 +864,7 @@ index 5c81de2f6d..c39a45199f 100644
      }
  
      pub(crate) fn set_notification_condition(&mut self, condition: NotificationCondition) {
-@@ -1253,7 +1259,7 @@ impl Tui {
+@@ -1254,7 +1260,7 @@ impl Tui {
          };
  
          let message = message.as_ref().to_string();

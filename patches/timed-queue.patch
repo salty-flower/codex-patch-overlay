@@ -1,8 +1,8 @@
 diff --git a/codex-rs/tui/src/app.rs b/codex-rs/tui/src/app.rs
-index 173089e850..2ffe2025cb 100644
+index d68ab96f23..f8b1e943ec 100644
 --- a/codex-rs/tui/src/app.rs
 +++ b/codex-rs/tui/src/app.rs
-@@ -1427,6 +1427,13 @@ impl App {
+@@ -1446,6 +1446,13 @@ impl App {
              _ => {}
          }
  
@@ -17,10 +17,10 @@ index 173089e850..2ffe2025cb 100644
              tui.defer_screen_size(screen_size);
              tui.frame_requester().schedule_frame();
 diff --git a/codex-rs/tui/src/app/event_dispatch.rs b/codex-rs/tui/src/app/event_dispatch.rs
-index ab5e97ce47..429b54bbdc 100644
+index d37d71d0d6..89b9141e2a 100644
 --- a/codex-rs/tui/src/app/event_dispatch.rs
 +++ b/codex-rs/tui/src/app/event_dispatch.rs
-@@ -4063,6 +4063,30 @@ impl App {
+@@ -4196,6 +4196,30 @@ impl App {
                  self.chat_widget
                      .submit_user_message_with_mode(text, collaboration_mode);
              }
@@ -52,10 +52,10 @@ index ab5e97ce47..429b54bbdc 100644
                  self.chat_widget.handle_manage_skills_closed();
              }
 diff --git a/codex-rs/tui/src/app_event.rs b/codex-rs/tui/src/app_event.rs
-index d2082dfe48..2527304200 100644
+index a68db071b2..87b4ab2ba4 100644
 --- a/codex-rs/tui/src/app_event.rs
 +++ b/codex-rs/tui/src/app_event.rs
-@@ -1911,6 +1911,20 @@ pub(crate) enum AppEvent {
+@@ -1965,6 +1965,20 @@ pub(crate) enum AppEvent {
          collaboration_mode: CollaborationModeMask,
      },
  
@@ -77,10 +77,10 @@ index d2082dfe48..2527304200 100644
      FullScreenApprovalRequest(ApprovalRequest),
  
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
-index f3fb239f59..122be8575a 100644
+index 0bf869c777..059354b209 100644
 --- a/codex-rs/tui/src/chatwidget.rs
 +++ b/codex-rs/tui/src/chatwidget.rs
-@@ -286,6 +286,7 @@ mod provider_error;
+@@ -287,6 +287,7 @@ mod provider_error;
  mod reconnect;
  use self::input_queue::InputQueueState;
  mod image_submission;
@@ -88,7 +88,7 @@ index f3fb239f59..122be8575a 100644
  mod input_flow;
  mod input_receipts;
  mod input_restore;
-@@ -313,6 +314,7 @@ mod hook_lifecycle;
+@@ -314,6 +315,7 @@ mod hook_lifecycle;
  mod hooks;
  mod interaction;
  pub(crate) use interaction::KeyEventAction;
@@ -96,7 +96,7 @@ index f3fb239f59..122be8575a 100644
  mod skills;
  mod slash_command_args;
  mod slash_dispatch;
-@@ -765,6 +767,8 @@ pub(crate) struct ChatWidget {
+@@ -782,6 +784,8 @@ pub(crate) struct ChatWidget {
      pub(crate) pending_cloud_status: Option<PendingCloudStatus>,
      /// Intercepted live completion ID and its preview once history has been reconciled.
      pub(crate) intercepted_cloud_completion: Option<(String, Option<String>)>,
@@ -106,10 +106,10 @@ index f3fb239f59..122be8575a 100644
      safety_buffering_source: UserMessageSource,
      /// Main chat-surface bindings resolved from `tui.keymap.chat`.
 diff --git a/codex-rs/tui/src/chatwidget/constructor.rs b/codex-rs/tui/src/chatwidget/constructor.rs
-index 2f80cfd093..3995545f57 100644
+index bcde43f72d..8a10d4c4b8 100644
 --- a/codex-rs/tui/src/chatwidget/constructor.rs
 +++ b/codex-rs/tui/src/chatwidget/constructor.rs
-@@ -337,6 +337,8 @@ impl ChatWidget {
+@@ -348,6 +348,8 @@ impl ChatWidget {
              thread_stream_disconnected: false,
              pending_cloud_status: None,
              intercepted_cloud_completion: None,
@@ -119,10 +119,10 @@ index 2f80cfd093..3995545f57 100644
              safety_buffering_source: UserMessageSource::Prompt,
              chat_keymap,
 diff --git a/codex-rs/tui/src/chatwidget/input_flow.rs b/codex-rs/tui/src/chatwidget/input_flow.rs
-index a9bb5c4705..edb7cc3f4b 100644
+index 6d98ad0d35..8023fcd669 100644
 --- a/codex-rs/tui/src/chatwidget/input_flow.rs
 +++ b/codex-rs/tui/src/chatwidget/input_flow.rs
-@@ -311,6 +311,10 @@ impl ChatWidget {
+@@ -326,6 +326,10 @@ impl ChatWidget {
                      delivery,
                      pending_pastes,
                      source,
@@ -133,7 +133,7 @@ index a9bb5c4705..edb7cc3f4b 100644
                  });
              self.input_queue
                  .queued_user_message_history_records
-@@ -360,7 +364,11 @@ impl ChatWidget {
+@@ -376,7 +380,11 @@ impl ChatWidget {
          }
          let mut submitted_follow_up = false;
          while !self.is_user_turn_pending_or_running() {
@@ -146,7 +146,7 @@ index a9bb5c4705..edb7cc3f4b 100644
              else {
                  break;
              };
-@@ -476,6 +484,81 @@ impl ChatWidget {
+@@ -493,6 +501,81 @@ impl ChatWidget {
          submitted_follow_up
      }
  
@@ -228,7 +228,7 @@ index a9bb5c4705..edb7cc3f4b 100644
      pub(crate) fn is_user_turn_pending_or_running(&self) -> bool {
          self.pending_image_submission.is_some()
              || self.input_queue.user_turn_pending_start
-@@ -494,7 +577,7 @@ impl ChatWidget {
+@@ -511,7 +594,7 @@ impl ChatWidget {
      }
  
      /// Rebuild and update the bottom-pane pending-input preview.
@@ -237,7 +237,7 @@ index a9bb5c4705..edb7cc3f4b 100644
          if self.input_queue.recovered_answers && !self.has_queued_question_answer() {
              self.input_queue.recovered_answers = false;
          }
-@@ -514,6 +597,9 @@ impl ChatWidget {
+@@ -533,6 +616,9 @@ impl ChatWidget {
              preview.pending_steers,
              preview.rejected_steers,
          );
@@ -248,7 +248,7 @@ index a9bb5c4705..edb7cc3f4b 100644
  
      pub(crate) fn submit_user_message_with_mode(
 diff --git a/codex-rs/tui/src/chatwidget/input_queue.rs b/codex-rs/tui/src/chatwidget/input_queue.rs
-index 067a8048b4..6200a9c77f 100644
+index 84bee64093..41fcbe236e 100644
 --- a/codex-rs/tui/src/chatwidget/input_queue.rs
 +++ b/codex-rs/tui/src/chatwidget/input_queue.rs
 @@ -4,6 +4,10 @@
@@ -439,10 +439,10 @@ index 067a8048b4..6200a9c77f 100644
      fn clear_resets_all_input_queues() {
          let mut state = InputQueueState::default();
 diff --git a/codex-rs/tui/src/chatwidget/input_restore.rs b/codex-rs/tui/src/chatwidget/input_restore.rs
-index 0fe61980ea..4b589495b8 100644
+index ed95ca6bd8..31dd96da80 100644
 --- a/codex-rs/tui/src/chatwidget/input_restore.rs
 +++ b/codex-rs/tui/src/chatwidget/input_restore.rs
-@@ -273,19 +273,15 @@ impl ChatWidget {
+@@ -275,19 +275,15 @@ impl ChatWidget {
          }
      }
  
@@ -468,7 +468,7 @@ index 0fe61980ea..4b589495b8 100644
              let MessageDelivery::RetrySteer {
                  turn_id,
                  ready: true,
-@@ -294,13 +290,30 @@ impl ChatWidget {
+@@ -296,13 +292,30 @@ impl ChatWidget {
              else {
                  return Some((message, history));
              };
@@ -503,7 +503,7 @@ index 0fe61980ea..4b589495b8 100644
              }
              let (message, history) = merge_user_messages_with_history_record(messages);
              Some((message.into(), history))
-@@ -560,7 +573,10 @@ impl ChatWidget {
+@@ -584,7 +597,10 @@ impl ChatWidget {
                          .push_back(pending.history_record);
                  }
                  if !defer_retry
@@ -1088,7 +1088,7 @@ index 0000000000..95bfc7e235
 +    }
 +}
 diff --git a/codex-rs/tui/src/chatwidget/slash_dispatch.rs b/codex-rs/tui/src/chatwidget/slash_dispatch.rs
-index edb506f8e7..b73fd68f06 100644
+index f23c37a91b..24ebd43c45 100644
 --- a/codex-rs/tui/src/chatwidget/slash_dispatch.rs
 +++ b/codex-rs/tui/src/chatwidget/slash_dispatch.rs
 @@ -17,6 +17,7 @@ use crate::bottom_pane::slash_commands::SlashCommandItem;
@@ -1099,7 +1099,7 @@ index edb506f8e7..b73fd68f06 100644
  
  #[derive(Clone, Copy, Debug, PartialEq, Eq)]
  enum SlashCommandDispatchSource {
-@@ -39,6 +40,8 @@ const SIDE_SLASH_COMMAND_UNAVAILABLE_HINT: &str =
+@@ -40,6 +41,8 @@ const SIDE_SLASH_COMMAND_UNAVAILABLE_HINT: &str =
      "Press Ctrl+C to return to the main thread first.";
  const GOAL_USAGE_HINT: &str = "Example: /goal improve benchmark coverage";
  const RAW_USAGE: &str = "Usage: /raw [on|off]";
@@ -1108,7 +1108,7 @@ index edb506f8e7..b73fd68f06 100644
  const USAGE_CHATGPT_LOGIN_REQUIRED: &str = "Sign in with ChatGPT to use /usage.";
  
  impl ChatWidget {
-@@ -443,6 +446,9 @@ impl ChatWidget {
+@@ -444,6 +447,9 @@ impl ChatWidget {
                      self.defer_input_until_settings_applied();
                  }
              }
@@ -1118,7 +1118,7 @@ index edb506f8e7..b73fd68f06 100644
              SlashCommand::Rename => {
                  self.session_telemetry
                      .counter("codex.thread.rename", /*inc*/ 1, &[]);
-@@ -1044,6 +1050,29 @@ impl ChatWidget {
+@@ -1052,6 +1058,29 @@ impl ChatWidget {
                      Some(trimmed.to_string()),
                  );
              }
@@ -1148,7 +1148,7 @@ index edb506f8e7..b73fd68f06 100644
              SlashCommand::Plan if !trimmed.is_empty() => {
                  let plan_available = self.apply_plan_slash_command();
                  let mut user_message = self.prepared_inline_user_message(
-@@ -1414,6 +1443,7 @@ impl ChatWidget {
+@@ -1437,6 +1466,7 @@ impl ChatWidget {
              | SlashCommand::Diff
              | SlashCommand::App
              | SlashCommand::Rename
@@ -1157,10 +1157,10 @@ index edb506f8e7..b73fd68f06 100644
              | SlashCommand::Recap
              | SlashCommand::TestApproval => QueueDrain::Continue,
 diff --git a/codex-rs/tui/src/chatwidget/tests/composer_submission.rs b/codex-rs/tui/src/chatwidget/tests/composer_submission.rs
-index 28fe342e1d..d40c7e2645 100644
+index ad753989b2..dce62890d1 100644
 --- a/codex-rs/tui/src/chatwidget/tests/composer_submission.rs
 +++ b/codex-rs/tui/src/chatwidget/tests/composer_submission.rs
-@@ -976,6 +976,10 @@ async fn parent_owned_thread_preserves_queued_input_before_draining() {
+@@ -1009,6 +1009,10 @@ async fn parent_owned_thread_preserves_queued_input_before_draining() {
          delivery: MessageDelivery::Unsent,
          pending_pastes: vec![("[Image 1]".to_string(), "pasted contents".to_string())],
          source: UserMessageSource::Prompt,
@@ -1187,12 +1187,12 @@ index 96061226cc..9e607b6186 100644
          }
          assert_eq!(retried, original);
 diff --git a/codex-rs/tui/src/chatwidget/user_messages.rs b/codex-rs/tui/src/chatwidget/user_messages.rs
-index 597f275191..a58a70ea9c 100644
+index c7de860e54..2d0a5e3cfe 100644
 --- a/codex-rs/tui/src/chatwidget/user_messages.rs
 +++ b/codex-rs/tui/src/chatwidget/user_messages.rs
-@@ -10,6 +10,10 @@ use std::collections::HashSet;
- use std::collections::VecDeque;
+@@ -11,6 +11,10 @@ use std::collections::VecDeque;
  use std::ops::Deref;
+ use std::ops::Range;
  use std::path::PathBuf;
 +use std::time::Instant;
 +
@@ -1201,7 +1201,7 @@ index 597f275191..a58a70ea9c 100644
  
  use crate::bottom_pane::CommandPrefixHandling;
  use crate::bottom_pane::LocalImageAttachment;
-@@ -104,6 +108,11 @@ pub(super) struct QueuedUserMessage {
+@@ -105,6 +109,11 @@ pub(super) struct QueuedUserMessage {
      pub(super) delivery: MessageDelivery,
      pub(super) pending_pastes: Vec<(String, String)>,
      pub(super) source: UserMessageSource,
@@ -1213,7 +1213,7 @@ index 597f275191..a58a70ea9c 100644
  }
  
  impl QueuedUserMessage {
-@@ -145,12 +154,43 @@ impl QueuedUserMessage {
+@@ -148,12 +157,43 @@ impl QueuedUserMessage {
              delivery: MessageDelivery::Unsent,
              pending_pastes: Vec::new(),
              source: UserMessageSource::Prompt,
@@ -1258,7 +1258,7 @@ index 597f275191..a58a70ea9c 100644
  
  impl From<UserMessage> for QueuedUserMessage {
 diff --git a/codex-rs/tui/src/slash_command.rs b/codex-rs/tui/src/slash_command.rs
-index ef63335e7e..b2b76c9559 100644
+index 5abfb9a99b..f35595386b 100644
 --- a/codex-rs/tui/src/slash_command.rs
 +++ b/codex-rs/tui/src/slash_command.rs
 @@ -29,6 +29,7 @@ pub enum SlashCommand {
@@ -1269,7 +1269,7 @@ index ef63335e7e..b2b76c9559 100644
      Rename,
      New,
      Archive,
-@@ -102,6 +103,9 @@ impl SlashCommand {
+@@ -103,6 +104,9 @@ impl SlashCommand {
              SlashCommand::Compact => "summarize conversation to prevent hitting the context limit",
              SlashCommand::Recap => "summarize the current conversation now",
              SlashCommand::Review => "review my current changes and find issues",
@@ -1279,7 +1279,7 @@ index ef63335e7e..b2b76c9559 100644
              SlashCommand::Rename => "rename the current thread",
              SlashCommand::Resume => "resume a saved chat",
              SlashCommand::Archive => "archive this session",
-@@ -178,6 +182,7 @@ impl SlashCommand {
+@@ -180,6 +184,7 @@ impl SlashCommand {
          matches!(
              self,
              SlashCommand::Review
@@ -1287,7 +1287,7 @@ index ef63335e7e..b2b76c9559 100644
                  | SlashCommand::Model
                  | SlashCommand::Permissions
                  | SlashCommand::Title
-@@ -300,6 +305,7 @@ impl SlashCommand {
+@@ -302,6 +307,7 @@ impl SlashCommand {
              | SlashCommand::Copy
              | SlashCommand::Raw
              | SlashCommand::Rename

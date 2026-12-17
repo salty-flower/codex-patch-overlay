@@ -1,8 +1,8 @@
 diff --git a/codex-rs/core/src/responses_metadata.rs b/codex-rs/core/src/responses_metadata.rs
-index b91028160f..4b6f6044fb 100644
+index 3d982d70d9..7c484e6631 100644
 --- a/codex-rs/core/src/responses_metadata.rs
 +++ b/codex-rs/core/src/responses_metadata.rs
-@@ -415,7 +415,7 @@ impl CodexResponsesMetadata {
+@@ -422,7 +422,7 @@ impl CodexResponsesMetadata {
          serde_json::to_value(self.turn_metadata_payload()).ok()
      }
  
@@ -11,6 +11,17 @@ index b91028160f..4b6f6044fb 100644
          let mut client_metadata = HashMap::from([
              (
                  X_CODEX_INSTALLATION_ID_HEADER.to_string(),
+diff --git a/codex-rs/core/src/session/tests.rs b/codex-rs/core/src/session/tests.rs
+index ece1443018..9833567285 100644
+--- a/codex-rs/core/src/session/tests.rs
++++ b/codex-rs/core/src/session/tests.rs
+@@ -1,6 +1,4 @@
+ use crate::McpRefreshReason;
+-use crate::SleepFuture;
+-use crate::SleepRequest;
+ use crate::agent::LocalAgentControl;
+ use codex_mcp::McpServerKey;
+ use codex_protocol::ContextWindowId;
 diff --git a/codex-rs/rust-toolchain.toml b/codex-rs/rust-toolchain.toml
 index d73899d67f..67e3d88cb5 100644
 --- a/codex-rs/rust-toolchain.toml

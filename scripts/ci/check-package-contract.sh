@@ -20,6 +20,8 @@ for target in x86_64-unknown-linux-musl aarch64-apple-darwin; do
   mkdir -p "$root/bin" "$root/patches" "$root/runner" "$staged/scripts" "$staged/codex-rs"
   cp -R "$upstream/scripts/codex_package" "$staged/scripts/"
   chmod -R u+w "$staged/scripts/codex_package"
+  mkdir -p "$staged/codex-rs/scripts"
+  cp "$upstream/codex-rs/scripts/build_cargo_v8.py" "$staged/codex-rs/scripts/"
   if [[ -f "$upstream/codex-rs/exec-server-cli/Cargo.toml" ]]; then
     mkdir -p "$staged/codex-rs/exec-server-cli"
     cp "$upstream/codex-rs/exec-server-cli/Cargo.toml" "$staged/codex-rs/exec-server-cli/"

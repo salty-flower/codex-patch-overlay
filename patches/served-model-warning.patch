@@ -1,5 +1,5 @@
 diff --git a/codex-rs/codex-api/src/common.rs b/codex-rs/codex-api/src/common.rs
-index c6cf802b06..4f1f2e59a0 100644
+index 16a0f5bb4b..9a86a35c74 100644
 --- a/codex-rs/codex-api/src/common.rs
 +++ b/codex-rs/codex-api/src/common.rs
 @@ -208,6 +208,10 @@ pub enum ResponseEvent {
@@ -14,18 +14,18 @@ index c6cf802b06..4f1f2e59a0 100644
      ModelVerifications(Vec<ModelVerification>),
      /// Emitted when the server includes moderation metadata for first-party turn presentation.
 diff --git a/codex-rs/codex-api/src/endpoint/responses_websocket.rs b/codex-rs/codex-api/src/endpoint/responses_websocket.rs
-index a6f2242b60..f0a1e84ac8 100644
+index e94980e1a1..f97e4ccd47 100644
 --- a/codex-rs/codex-api/src/endpoint/responses_websocket.rs
 +++ b/codex-rs/codex-api/src/endpoint/responses_websocket.rs
-@@ -1555,6 +1555,7 @@ async fn run_websocket_response_stream(
-                     continue;
+@@ -1569,6 +1569,7 @@ async fn run_websocket_response_stream(
+                     engine_timing_tracker.record_timing(timing);
                  }
                  let model = event.response_model();
 +                let body_model = event.response_body_model();
                  // Preserve terminal usage before any accompanying notification can block.
                  let event = match process_responses_event(event) {
-                     Ok(Some(event @ ResponseEvent::Completed { .. })) => {
-@@ -1571,6 +1572,11 @@ async fn run_websocket_response_stream(
+                     Ok(Some(mut event)) => {
+@@ -1595,6 +1596,11 @@ async fn run_websocket_response_stream(
                          .await;
                      last_server_model = Some(model);
                  }
@@ -38,10 +38,10 @@ index a6f2242b60..f0a1e84ac8 100644
                      let _ = tx_event.send(Ok(metadata_event)).await;
                  }
 diff --git a/codex-rs/codex-api/src/sse/responses.rs b/codex-rs/codex-api/src/sse/responses.rs
-index e088937319..2c92b5d4af 100644
+index 2a2974557d..3e58af8ed6 100644
 --- a/codex-rs/codex-api/src/sse/responses.rs
 +++ b/codex-rs/codex-api/src/sse/responses.rs
-@@ -211,6 +211,22 @@ impl ResponsesStreamEvent {
+@@ -212,6 +212,22 @@ impl ResponsesStreamEvent {
          }
      }
  
@@ -64,7 +64,7 @@ index e088937319..2c92b5d4af 100644
      pub(crate) fn turn_state(&self) -> Option<String> {
          if self.kind() != "response.metadata" {
              return None;
-@@ -686,6 +702,14 @@ async fn process_sse_with_treatment(
+@@ -695,6 +711,14 @@ async fn process_sse_with_treatment(
              }
              last_server_model = Some(model);
          }
@@ -79,7 +79,7 @@ index e088937319..2c92b5d4af 100644
          for metadata_event in metadata_events {
              if tx_event.send(Ok(metadata_event)).await.is_err() {
                  return;
-@@ -1718,7 +1742,7 @@ mod tests {
+@@ -1731,7 +1755,7 @@ mod tests {
      }
  
      #[tokio::test]
@@ -88,7 +88,7 @@ index e088937319..2c92b5d4af 100644
          let events = run_sse(vec![
              json!({
                  "type": "response.created",
-@@ -1737,10 +1761,16 @@ mod tests {
+@@ -1750,10 +1774,16 @@ mod tests {
          ])
          .await;
  
@@ -107,9 +107,9 @@ index e088937319..2c92b5d4af 100644
 +            &events[2],
              ResponseEvent::Completed {
                  response_id,
-                 token_usage: None,
+                 engine_timing: None,
 diff --git a/codex-rs/core/src/client_common.rs b/codex-rs/core/src/client_common.rs
-index 90b894ce04..383eb72f2c 100644
+index 920da724b3..5ee422dcc5 100644
 --- a/codex-rs/core/src/client_common.rs
 +++ b/codex-rs/core/src/client_common.rs
 @@ -170,6 +170,7 @@ pub(crate) enum SamplingOutput {
@@ -133,10 +133,10 @@ index a24355905c..00977aeada 100644
              | ResponseEvent::TurnModerationMetadata(_)
              | ResponseEvent::GuardianAssessment(_)
 diff --git a/codex-rs/core/src/session/mod.rs b/codex-rs/core/src/session/mod.rs
-index 2e4f075d24..ac5f0524a8 100644
+index f68bbd4a1b..f14bb1b65d 100644
 --- a/codex-rs/core/src/session/mod.rs
 +++ b/codex-rs/core/src/session/mod.rs
-@@ -5246,6 +5246,34 @@ impl Session {
+@@ -5417,6 +5417,36 @@ impl Session {
          true
      }
  
@@ -155,7 +155,9 @@ index 2e4f075d24..ac5f0524a8 100644
 +            return false;
 +        }
 +
-+        warn!("response body reports model {served_model} while requested model was {requested_model}");
++        warn!(
++            "response body reports model {served_model} while requested model was {requested_model}"
++        );
 +        self.send_event(
 +            &step_context.turn,
 +            EventMsg::Warning(WarningEvent {
@@ -172,10 +174,10 @@ index 2e4f075d24..ac5f0524a8 100644
          self: &Arc<Self>,
          turn_context: &Arc<TurnContext>,
 diff --git a/codex-rs/core/src/session/turn.rs b/codex-rs/core/src/session/turn.rs
-index 4592d7af03..cf3e186651 100644
+index 472becdf21..27b6c5900c 100644
 --- a/codex-rs/core/src/session/turn.rs
 +++ b/codex-rs/core/src/session/turn.rs
-@@ -3883,6 +3883,19 @@ async fn try_run_sampling_request(
+@@ -3975,6 +3975,19 @@ async fn try_run_sampling_request(
                          .store(true, Ordering::Relaxed);
                  }
              }
@@ -196,10 +198,10 @@ index 4592d7af03..cf3e186651 100644
                  if !turn_context
                      .model_verification_emitted
 diff --git a/codex-rs/core/src/turn_timing.rs b/codex-rs/core/src/turn_timing.rs
-index 0b2929662a..7db5e7578e 100644
+index ad168b4e24..13d81cbdcd 100644
 --- a/codex-rs/core/src/turn_timing.rs
 +++ b/codex-rs/core/src/turn_timing.rs
-@@ -578,6 +578,7 @@ fn response_event_records_turn_ttft(event: &ResponseEvent) -> bool {
+@@ -613,6 +613,7 @@ fn response_event_records_turn_ttft(event: &ResponseEvent) -> bool {
          | ResponseEvent::ReasoningContentDelta { .. } => true,
          ResponseEvent::Created { .. }
          | ResponseEvent::ServerModel(_)

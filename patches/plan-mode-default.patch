@@ -1,8 +1,8 @@
 diff --git a/codex-rs/config/src/types.rs b/codex-rs/config/src/types.rs
-index 12df3fff18..ee64e4ac11 100644
+index 47ad73720d..b3b8c6a766 100644
 --- a/codex-rs/config/src/types.rs
 +++ b/codex-rs/config/src/types.rs
-@@ -1051,6 +1051,19 @@ pub struct Tui {
+@@ -1082,6 +1082,19 @@ pub struct Tui {
      #[serde(default)]
      pub raw_output_mode: bool,
  
@@ -23,10 +23,10 @@ index 12df3fff18..ee64e4ac11 100644
      /// Defaults to `true`; alternate-screen restrictions take precedence.
      #[serde(default = "default_true")]
 diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index 3baa0c02a3..3ffe1a172a 100644
+index d155e1d705..7ca81e8c43 100644
 --- a/codex-rs/core/config.schema.json
 +++ b/codex-rs/core/config.schema.json
-@@ -3381,6 +3381,14 @@
+@@ -3420,6 +3420,14 @@
        ],
        "description": "Selected microphone inputs. Scalars preserve existing single-channel configuration."
      },
@@ -41,7 +41,7 @@ index 3baa0c02a3..3ffe1a172a 100644
      "ModelAvailabilityNuxConfig": {
        "additionalProperties": {
          "format": "uint32",
-@@ -5694,6 +5702,15 @@
+@@ -5774,6 +5782,15 @@
            "description": "Preferred saved Cloud environment IDs, indexed by project and local user identity. Read from the user configuration only.",
            "type": "object"
          },
@@ -58,10 +58,10 @@ index 3baa0c02a3..3ffe1a172a 100644
            "additionalProperties": {
              "additionalProperties": {
 diff --git a/codex-rs/core/src/config/mod.rs b/codex-rs/core/src/config/mod.rs
-index ccbd41cccc..a698152872 100644
+index 2b596d97a4..341dacf803 100644
 --- a/codex-rs/core/src/config/mod.rs
 +++ b/codex-rs/core/src/config/mod.rs
-@@ -116,6 +116,7 @@ use codex_protocol::MemoryVersion;
+@@ -117,6 +117,7 @@ use codex_protocol::MemoryVersion;
  use codex_protocol::config_types::AltScreenMode;
  use codex_protocol::config_types::AutoCompactTokenLimitScope;
  use codex_protocol::config_types::ForcedLoginMethod;
@@ -69,7 +69,7 @@ index ccbd41cccc..a698152872 100644
  use codex_protocol::config_types::Personality;
  use codex_protocol::config_types::ReasoningSummary;
  use codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
-@@ -895,6 +896,8 @@ pub struct Config {
+@@ -906,6 +907,8 @@ pub struct Config {
      pub tui_right_click_paste: codex_config::types::RightClickPaste,
  
      /// Start the TUI in the specified collaboration mode (plan/default).
@@ -78,7 +78,7 @@ index ccbd41cccc..a698152872 100644
  
      /// Controls whether the TUI uses the terminal's alternate screen buffer.
      ///
-@@ -5144,6 +5147,10 @@ impl Config {
+@@ -5178,6 +5181,10 @@ impl Config {
                  .as_ref()
                  .map(|tui| tui.right_click_paste)
                  .unwrap_or_default(),
@@ -90,10 +90,10 @@ index ccbd41cccc..a698152872 100644
                  .tui
                  .as_ref()
 diff --git a/codex-rs/thread-manager-sample/src/main.rs b/codex-rs/thread-manager-sample/src/main.rs
-index 713d46da26..927418d564 100644
+index 74ab1879fa..a837190042 100644
 --- a/codex-rs/thread-manager-sample/src/main.rs
 +++ b/codex-rs/thread-manager-sample/src/main.rs
-@@ -318,6 +318,7 @@ async fn new_config(
+@@ -319,6 +319,7 @@ async fn new_config(
          tui_terminal_title: None,
          tui_theme: None,
          tui_raw_output_mode: false,
@@ -102,10 +102,10 @@ index 713d46da26..927418d564 100644
          tui_pet_anchor: TuiPetAnchor::Composer,
          terminal_resize_reflow: TerminalResizeReflowConfig::default(),
 diff --git a/codex-rs/tui/src/chatwidget/settings.rs b/codex-rs/tui/src/chatwidget/settings.rs
-index 81203b73e6..c95f4ca5da 100644
+index eb3c3e2b2b..4d5820771b 100644
 --- a/codex-rs/tui/src/chatwidget/settings.rs
 +++ b/codex-rs/tui/src/chatwidget/settings.rs
-@@ -504,11 +504,14 @@ impl ChatWidget {
+@@ -521,11 +521,14 @@ impl ChatWidget {
      }
  
      pub(super) fn initial_collaboration_mask(
