@@ -934,10 +934,10 @@ index 51b981ae55..e94980e1a1 100644
      fn parse_wrapped_websocket_error_event_maps_to_transport_http() {
          let payload = json!({
 diff --git a/codex-rs/core/src/client.rs b/codex-rs/core/src/client.rs
-index 354f49a3c5..864f6878b9 100644
+index 621473d737..cd9e15fa13 100644
 --- a/codex-rs/core/src/client.rs
 +++ b/codex-rs/core/src/client.rs
-@@ -2128,7 +2128,14 @@ impl ModelClientSession {
+@@ -2166,7 +2166,14 @@ impl ModelClientSession {
                  Some("other")
              }
              Some(conn) if conn.is_closed().await => Some("connection_closed"),
@@ -1129,10 +1129,10 @@ index 140cb74e1b..4bb9b49ece 100644
      match message {
          Message::Text(text) => serde_json::from_str(&text).ok(),
 diff --git a/codex-rs/core/tests/suite/client_websockets.rs b/codex-rs/core/tests/suite/client_websockets.rs
-index 29d34eec02..0a94105016 100644
+index 6b26b881ec..e4fe80170a 100644
 --- a/codex-rs/core/tests/suite/client_websockets.rs
 +++ b/codex-rs/core/tests/suite/client_websockets.rs
-@@ -67,6 +67,7 @@ use core_test_support::responses::WebSocketTestServer;
+@@ -68,6 +68,7 @@ use core_test_support::responses::WebSocketTestServer;
  use core_test_support::responses::ev_assistant_message;
  use core_test_support::responses::ev_completed;
  use core_test_support::responses::ev_response_created;
@@ -1140,7 +1140,7 @@ index 29d34eec02..0a94105016 100644
  use core_test_support::responses::start_websocket_server;
  use core_test_support::responses::start_websocket_server_with_headers;
  use core_test_support::responses_metadata as test_responses_metadata;
-@@ -2480,6 +2481,50 @@ async fn responses_websocket_uses_previous_response_id_when_prefix_after_complet
+@@ -2493,6 +2494,50 @@ async fn responses_websocket_uses_previous_response_id_when_prefix_after_complet
      server.shutdown().await;
  }
  

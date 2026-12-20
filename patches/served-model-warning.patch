@@ -38,10 +38,10 @@ index e94980e1a1..f97e4ccd47 100644
                      let _ = tx_event.send(Ok(metadata_event)).await;
                  }
 diff --git a/codex-rs/codex-api/src/sse/responses.rs b/codex-rs/codex-api/src/sse/responses.rs
-index 2a2974557d..3e58af8ed6 100644
+index cd262f23b2..8a50f0ebf9 100644
 --- a/codex-rs/codex-api/src/sse/responses.rs
 +++ b/codex-rs/codex-api/src/sse/responses.rs
-@@ -212,6 +212,22 @@ impl ResponsesStreamEvent {
+@@ -220,6 +220,22 @@ impl ResponsesStreamEvent {
          }
      }
  
@@ -64,7 +64,7 @@ index 2a2974557d..3e58af8ed6 100644
      pub(crate) fn turn_state(&self) -> Option<String> {
          if self.kind() != "response.metadata" {
              return None;
-@@ -695,6 +711,14 @@ async fn process_sse_with_treatment(
+@@ -705,6 +721,14 @@ async fn process_sse_with_treatment(
              }
              last_server_model = Some(model);
          }
@@ -79,7 +79,7 @@ index 2a2974557d..3e58af8ed6 100644
          for metadata_event in metadata_events {
              if tx_event.send(Ok(metadata_event)).await.is_err() {
                  return;
-@@ -1731,7 +1755,7 @@ mod tests {
+@@ -1764,7 +1788,7 @@ mod tests {
      }
  
      #[tokio::test]
@@ -88,7 +88,7 @@ index 2a2974557d..3e58af8ed6 100644
          let events = run_sse(vec![
              json!({
                  "type": "response.created",
-@@ -1750,10 +1774,16 @@ mod tests {
+@@ -1783,10 +1807,16 @@ mod tests {
          ])
          .await;
  
@@ -133,10 +133,10 @@ index a24355905c..00977aeada 100644
              | ResponseEvent::TurnModerationMetadata(_)
              | ResponseEvent::GuardianAssessment(_)
 diff --git a/codex-rs/core/src/session/mod.rs b/codex-rs/core/src/session/mod.rs
-index f68bbd4a1b..f14bb1b65d 100644
+index 433a985256..afeb3c28c7 100644
 --- a/codex-rs/core/src/session/mod.rs
 +++ b/codex-rs/core/src/session/mod.rs
-@@ -5417,6 +5417,36 @@ impl Session {
+@@ -5509,6 +5509,36 @@ impl Session {
          true
      }
  
@@ -174,10 +174,10 @@ index f68bbd4a1b..f14bb1b65d 100644
          self: &Arc<Self>,
          turn_context: &Arc<TurnContext>,
 diff --git a/codex-rs/core/src/session/turn.rs b/codex-rs/core/src/session/turn.rs
-index 472becdf21..27b6c5900c 100644
+index 37c0218efe..22512e8bbd 100644
 --- a/codex-rs/core/src/session/turn.rs
 +++ b/codex-rs/core/src/session/turn.rs
-@@ -3975,6 +3975,19 @@ async fn try_run_sampling_request(
+@@ -3979,6 +3979,19 @@ async fn try_run_sampling_request(
                          .store(true, Ordering::Relaxed);
                  }
              }

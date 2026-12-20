@@ -1,8 +1,8 @@
 diff --git a/codex-rs/tui/src/app.rs b/codex-rs/tui/src/app.rs
-index d68ab96f23..f8b1e943ec 100644
+index 1087acf0a1..a867fd94b6 100644
 --- a/codex-rs/tui/src/app.rs
 +++ b/codex-rs/tui/src/app.rs
-@@ -1446,6 +1446,13 @@ impl App {
+@@ -1507,6 +1507,13 @@ impl App {
              _ => {}
          }
  
@@ -17,10 +17,10 @@ index d68ab96f23..f8b1e943ec 100644
              tui.defer_screen_size(screen_size);
              tui.frame_requester().schedule_frame();
 diff --git a/codex-rs/tui/src/app/event_dispatch.rs b/codex-rs/tui/src/app/event_dispatch.rs
-index d37d71d0d6..89b9141e2a 100644
+index 5234c601d8..2b0ed47102 100644
 --- a/codex-rs/tui/src/app/event_dispatch.rs
 +++ b/codex-rs/tui/src/app/event_dispatch.rs
-@@ -4196,6 +4196,30 @@ impl App {
+@@ -4330,6 +4330,30 @@ impl App {
                  self.chat_widget
                      .submit_user_message_with_mode(text, collaboration_mode);
              }
@@ -52,10 +52,10 @@ index d37d71d0d6..89b9141e2a 100644
                  self.chat_widget.handle_manage_skills_closed();
              }
 diff --git a/codex-rs/tui/src/app_event.rs b/codex-rs/tui/src/app_event.rs
-index a68db071b2..87b4ab2ba4 100644
+index 516df03f54..c9c37aa82a 100644
 --- a/codex-rs/tui/src/app_event.rs
 +++ b/codex-rs/tui/src/app_event.rs
-@@ -1965,6 +1965,20 @@ pub(crate) enum AppEvent {
+@@ -2038,6 +2038,20 @@ pub(crate) enum AppEvent {
          collaboration_mode: CollaborationModeMask,
      },
  
@@ -77,7 +77,7 @@ index a68db071b2..87b4ab2ba4 100644
      FullScreenApprovalRequest(ApprovalRequest),
  
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
-index 0bf869c777..059354b209 100644
+index d3339953db..65b894b6ec 100644
 --- a/codex-rs/tui/src/chatwidget.rs
 +++ b/codex-rs/tui/src/chatwidget.rs
 @@ -287,6 +287,7 @@ mod provider_error;
@@ -96,7 +96,7 @@ index 0bf869c777..059354b209 100644
  mod skills;
  mod slash_command_args;
  mod slash_dispatch;
-@@ -782,6 +784,8 @@ pub(crate) struct ChatWidget {
+@@ -786,6 +788,8 @@ pub(crate) struct ChatWidget {
      pub(crate) pending_cloud_status: Option<PendingCloudStatus>,
      /// Intercepted live completion ID and its preview once history has been reconciled.
      pub(crate) intercepted_cloud_completion: Option<(String, Option<String>)>,
@@ -106,10 +106,10 @@ index 0bf869c777..059354b209 100644
      safety_buffering_source: UserMessageSource,
      /// Main chat-surface bindings resolved from `tui.keymap.chat`.
 diff --git a/codex-rs/tui/src/chatwidget/constructor.rs b/codex-rs/tui/src/chatwidget/constructor.rs
-index bcde43f72d..8a10d4c4b8 100644
+index 12d97e9943..fd0c0a317c 100644
 --- a/codex-rs/tui/src/chatwidget/constructor.rs
 +++ b/codex-rs/tui/src/chatwidget/constructor.rs
-@@ -348,6 +348,8 @@ impl ChatWidget {
+@@ -350,6 +350,8 @@ impl ChatWidget {
              thread_stream_disconnected: false,
              pending_cloud_status: None,
              intercepted_cloud_completion: None,
@@ -439,7 +439,7 @@ index 84bee64093..41fcbe236e 100644
      fn clear_resets_all_input_queues() {
          let mut state = InputQueueState::default();
 diff --git a/codex-rs/tui/src/chatwidget/input_restore.rs b/codex-rs/tui/src/chatwidget/input_restore.rs
-index ed95ca6bd8..31dd96da80 100644
+index 3a1cb34093..1056e63d1a 100644
 --- a/codex-rs/tui/src/chatwidget/input_restore.rs
 +++ b/codex-rs/tui/src/chatwidget/input_restore.rs
 @@ -275,19 +275,15 @@ impl ChatWidget {
@@ -1088,7 +1088,7 @@ index 0000000000..95bfc7e235
 +    }
 +}
 diff --git a/codex-rs/tui/src/chatwidget/slash_dispatch.rs b/codex-rs/tui/src/chatwidget/slash_dispatch.rs
-index f23c37a91b..24ebd43c45 100644
+index 1071feb49c..1fd3615043 100644
 --- a/codex-rs/tui/src/chatwidget/slash_dispatch.rs
 +++ b/codex-rs/tui/src/chatwidget/slash_dispatch.rs
 @@ -17,6 +17,7 @@ use crate::bottom_pane::slash_commands::SlashCommandItem;
@@ -1108,7 +1108,7 @@ index f23c37a91b..24ebd43c45 100644
  const USAGE_CHATGPT_LOGIN_REQUIRED: &str = "Sign in with ChatGPT to use /usage.";
  
  impl ChatWidget {
-@@ -444,6 +447,9 @@ impl ChatWidget {
+@@ -446,6 +449,9 @@ impl ChatWidget {
                      self.defer_input_until_settings_applied();
                  }
              }
@@ -1118,7 +1118,7 @@ index f23c37a91b..24ebd43c45 100644
              SlashCommand::Rename => {
                  self.session_telemetry
                      .counter("codex.thread.rename", /*inc*/ 1, &[]);
-@@ -1052,6 +1058,29 @@ impl ChatWidget {
+@@ -1057,6 +1063,29 @@ impl ChatWidget {
                      Some(trimmed.to_string()),
                  );
              }
@@ -1148,7 +1148,7 @@ index f23c37a91b..24ebd43c45 100644
              SlashCommand::Plan if !trimmed.is_empty() => {
                  let plan_available = self.apply_plan_slash_command();
                  let mut user_message = self.prepared_inline_user_message(
-@@ -1437,6 +1466,7 @@ impl ChatWidget {
+@@ -1438,6 +1467,7 @@ impl ChatWidget {
              | SlashCommand::Diff
              | SlashCommand::App
              | SlashCommand::Rename
@@ -1157,7 +1157,7 @@ index f23c37a91b..24ebd43c45 100644
              | SlashCommand::Recap
              | SlashCommand::TestApproval => QueueDrain::Continue,
 diff --git a/codex-rs/tui/src/chatwidget/tests/composer_submission.rs b/codex-rs/tui/src/chatwidget/tests/composer_submission.rs
-index ad753989b2..dce62890d1 100644
+index 205ac4c469..2c640fce2c 100644
 --- a/codex-rs/tui/src/chatwidget/tests/composer_submission.rs
 +++ b/codex-rs/tui/src/chatwidget/tests/composer_submission.rs
 @@ -1009,6 +1009,10 @@ async fn parent_owned_thread_preserves_queued_input_before_draining() {
@@ -1187,7 +1187,7 @@ index 96061226cc..9e607b6186 100644
          }
          assert_eq!(retried, original);
 diff --git a/codex-rs/tui/src/chatwidget/user_messages.rs b/codex-rs/tui/src/chatwidget/user_messages.rs
-index c7de860e54..2d0a5e3cfe 100644
+index d315ccda19..0c8d163707 100644
 --- a/codex-rs/tui/src/chatwidget/user_messages.rs
 +++ b/codex-rs/tui/src/chatwidget/user_messages.rs
 @@ -11,6 +11,10 @@ use std::collections::VecDeque;
@@ -1201,7 +1201,7 @@ index c7de860e54..2d0a5e3cfe 100644
  
  use crate::bottom_pane::CommandPrefixHandling;
  use crate::bottom_pane::LocalImageAttachment;
-@@ -105,6 +109,11 @@ pub(super) struct QueuedUserMessage {
+@@ -107,6 +111,11 @@ pub(super) struct QueuedUserMessage {
      pub(super) delivery: MessageDelivery,
      pub(super) pending_pastes: Vec<(String, String)>,
      pub(super) source: UserMessageSource,
@@ -1213,7 +1213,7 @@ index c7de860e54..2d0a5e3cfe 100644
  }
  
  impl QueuedUserMessage {
-@@ -148,12 +157,43 @@ impl QueuedUserMessage {
+@@ -150,12 +159,43 @@ impl QueuedUserMessage {
              delivery: MessageDelivery::Unsent,
              pending_pastes: Vec::new(),
              source: UserMessageSource::Prompt,

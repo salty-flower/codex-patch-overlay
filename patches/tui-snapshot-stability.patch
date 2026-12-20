@@ -44,10 +44,10 @@ index 1efcc1a62e..5729003a85 100644
      ]),
  ]
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
-index 75b4100386..620c53c184 100644
+index be51f8d218..a7eff57b3a 100644
 --- a/codex-rs/tui/src/chatwidget.rs
 +++ b/codex-rs/tui/src/chatwidget.rs
-@@ -1938,6 +1938,13 @@ impl ChatWidget {
+@@ -1964,6 +1964,13 @@ impl ChatWidget {
          self.bottom_pane.is_task_running()
      }
  
@@ -62,10 +62,10 @@ index 75b4100386..620c53c184 100644
          let enabled = self.bottom_pane.toggle_vim_enabled();
          let message = if enabled {
 diff --git a/codex-rs/tui/src/chatwidget/tests/exec_flow.rs b/codex-rs/tui/src/chatwidget/tests/exec_flow.rs
-index 83471d07be..b45863b549 100644
+index 96b88654f8..20173cbf52 100644
 --- a/codex-rs/tui/src/chatwidget/tests/exec_flow.rs
 +++ b/codex-rs/tui/src/chatwidget/tests/exec_flow.rs
-@@ -652,7 +652,7 @@ async fn exec_end_without_begin_does_not_flush_unrelated_running_exploring_cell(
+@@ -655,7 +655,7 @@ async fn exec_end_without_begin_does_not_flush_unrelated_running_exploring_cell(
          orphan_blob.contains("• Ran echo repro-marker"),
          "expected orphan end to render a standalone entry: {orphan_blob:?}"
      );
@@ -74,7 +74,7 @@ index 83471d07be..b45863b549 100644
      assert!(
          active.contains("• Exploring"),
          "expected unrelated exploring call to remain active: {active:?}"
-@@ -721,7 +721,7 @@ async fn overlapping_exploring_exec_end_is_not_misclassified_as_orphan() {
+@@ -724,7 +724,7 @@ async fn overlapping_exploring_exec_end_is_not_misclassified_as_orphan() {
          cells.is_empty(),
          "tracked end inside an exploring cell should not render as an orphan"
      );
@@ -83,7 +83,7 @@ index 83471d07be..b45863b549 100644
      assert!(
          active.contains("List ls -la"),
          "expected first command still grouped: {active:?}"
-@@ -820,7 +820,7 @@ async fn unified_exec_unknown_end_with_active_exploring_cell_snapshot() {
+@@ -823,7 +823,7 @@ async fn unified_exec_unknown_end_with_active_exploring_cell_snapshot() {
          .iter()
          .map(|lines| lines_to_single_string(lines))
          .collect::<String>();
@@ -93,10 +93,10 @@ index 83471d07be..b45863b549 100644
      assert_chatwidget_snapshot!(
          "unified_exec_unknown_end_with_active_exploring_cell",
 diff --git a/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs b/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs
-index f01e65ceb8..87f2f31e1b 100644
+index 40d24fcdff..69e4a26688 100644
 --- a/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs
 +++ b/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs
-@@ -6354,6 +6354,7 @@ async fn running_hook_does_not_displace_active_exec_cell() {
+@@ -6453,6 +6453,7 @@ async fn running_hook_does_not_displace_active_exec_cell() {
          ),
      );
      reveal_running_hooks(&mut chat);
@@ -104,7 +104,7 @@ index f01e65ceb8..87f2f31e1b 100644
      let exec_and_hook_running = hook_status_frame(&chat, /*width*/ 80);
  
      end_exec(&mut chat, begin, "done", "", /*exit_code*/ 0);
-@@ -6361,6 +6362,7 @@ async fn running_hook_does_not_displace_active_exec_cell() {
+@@ -6460,6 +6461,7 @@ async fn running_hook_does_not_displace_active_exec_cell() {
          .iter()
          .map(|lines| lines_to_single_string(lines))
          .collect::<String>();
@@ -112,7 +112,7 @@ index f01e65ceb8..87f2f31e1b 100644
      let hook_running_after_exec = hook_status_frame(&chat, /*width*/ 80);
  
      handle_hook_completed(
-@@ -6373,6 +6375,7 @@ async fn running_hook_does_not_displace_active_exec_cell() {
+@@ -6472,6 +6474,7 @@ async fn running_hook_does_not_displace_active_exec_cell() {
          ),
      );
      assert!(drain_insert_history(&mut rx).is_empty());
@@ -120,7 +120,7 @@ index f01e65ceb8..87f2f31e1b 100644
      let quiet_hook_completed = hook_status_frame(&chat, /*width*/ 80);
      expire_quiet_hook_linger(&mut chat);
      assert!(chat.active_hook_cell.is_none());
-@@ -6382,6 +6385,7 @@ async fn running_hook_does_not_displace_active_exec_cell() {
+@@ -6481,6 +6484,7 @@ async fn running_hook_does_not_displace_active_exec_cell() {
          format!(
              "exec running:\n{exec_running}\nexec and hook running:\n{exec_and_hook_running}\nhistory after exec:\n{history_after_exec}\nhook running after exec:\n{hook_running_after_exec}\nquiet hook completed:\n{quiet_hook_completed}"
          )

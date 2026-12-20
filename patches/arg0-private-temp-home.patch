@@ -1,5 +1,5 @@
 diff --git a/codex-rs/Cargo.lock b/codex-rs/Cargo.lock
-index 6c4b2fec95..a603ca3f0a 100644
+index 43da29e0b8..85a0f6bef9 100644
 --- a/codex-rs/Cargo.lock
 +++ b/codex-rs/Cargo.lock
 @@ -2536,6 +2536,7 @@ dependencies = [

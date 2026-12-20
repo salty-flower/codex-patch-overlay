@@ -35,7 +35,7 @@ index b512797314..62ff3cd4f5 100644
 +    );
 +}
 diff --git a/codex-rs/config/src/types.rs b/codex-rs/config/src/types.rs
-index b3b8c6a766..1a0b0f0c34 100644
+index a0ff80bba9..2978aab0fb 100644
 --- a/codex-rs/config/src/types.rs
 +++ b/codex-rs/config/src/types.rs
 @@ -952,6 +952,38 @@ pub struct ModelAvailabilityNuxConfig {
@@ -77,7 +77,7 @@ index b3b8c6a766..1a0b0f0c34 100644
  
  /// One reusable prompt or slash command submitted through the TUI composer.
  #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, JsonSchema)]
-@@ -1158,6 +1190,15 @@ pub struct Tui {
+@@ -1162,6 +1194,15 @@ pub struct Tui {
  
      /// Local status line selection. Set to "default" for built-in items or specify an MCP server and tool.
      pub status_line_provider: Option<Box<StatusLineSelection>>,
@@ -94,7 +94,7 @@ index b3b8c6a766..1a0b0f0c34 100644
      /// Color status line items with colors derived from the active syntax theme.
      /// Defaults to `true`.
 diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index 7ca81e8c43..5d474739bc 100644
+index 5db81c22c2..0ab42a0fe6 100644
 --- a/codex-rs/core/config.schema.json
 +++ b/codex-rs/core/config.schema.json
 @@ -5470,6 +5470,40 @@
@@ -138,7 +138,7 @@ index 7ca81e8c43..5d474739bc 100644
      "StatusLineProviderId": {
        "additionalProperties": false,
        "description": "The configured MCP server and advertised tool name identify a status line provider.",
-@@ -6214,6 +6248,15 @@
+@@ -6225,6 +6259,15 @@
            },
            "type": "array"
          },
@@ -155,10 +155,10 @@ index 7ca81e8c43..5d474739bc 100644
            "allOf": [
              {
 diff --git a/codex-rs/core/src/config/mod.rs b/codex-rs/core/src/config/mod.rs
-index 341dacf803..804a0a0de8 100644
+index 5ca5ad41c6..8985f4ed14 100644
 --- a/codex-rs/core/src/config/mod.rs
 +++ b/codex-rs/core/src/config/mod.rs
-@@ -48,6 +48,9 @@ use codex_config::types::AuthCredentialsStoreMode;
+@@ -49,6 +49,9 @@ use codex_config::types::AuthCredentialsStoreMode;
  use codex_config::types::AuthKeyringBackendKind;
  use codex_config::types::History;
  use codex_config::types::ImageGenerationSettings;
@@ -168,7 +168,7 @@ index 341dacf803..804a0a0de8 100644
  use codex_config::types::McpServerConfig;
  use codex_config::types::McpServerTransportConfig;
  use codex_config::types::MemoriesConfig;
-@@ -57,6 +60,7 @@ use codex_config::types::OAuthCredentialsStoreMode;
+@@ -58,6 +61,7 @@ use codex_config::types::OAuthCredentialsStoreMode;
  use codex_config::types::QuickDial;
  use codex_config::types::ResumeCwdMode;
  use codex_config::types::SessionPickerViewMode;
@@ -176,7 +176,7 @@ index 341dacf803..804a0a0de8 100644
  use codex_config::types::StatusLineSelection;
  use codex_config::types::ToolSuggestConfig;
  use codex_config::types::ToolSuggestDisabledTool;
-@@ -925,6 +929,8 @@ pub struct Config {
+@@ -933,6 +937,8 @@ pub struct Config {
  
      /// Local choice of built-in status items or an MCP provider.
      pub tui_status_line_provider: Option<Box<StatusLineSelection>>,
@@ -185,7 +185,7 @@ index 341dacf803..804a0a0de8 100644
  
      /// Whether to color status line items with colors from the active syntax theme.
      pub tui_status_line_use_colors: bool,
-@@ -3509,6 +3515,43 @@ fn validate_multi_agent_v2_wait_timeout(label: &str, value: i64) -> std::io::Res
+@@ -3537,6 +3543,43 @@ fn validate_multi_agent_v2_wait_timeout(label: &str, value: i64) -> std::io::Res
      Ok(())
  }
  
@@ -229,7 +229,7 @@ index 341dacf803..804a0a0de8 100644
  fn validate_multi_agent_v2_tool_namespace(namespace: Option<&str>) -> std::io::Result<()> {
      const LABEL: &str = "features.multi_agent_v2.tool_namespace";
      const MAX_LEN: usize = 64;
-@@ -4327,6 +4370,11 @@ impl Config {
+@@ -4355,6 +4398,11 @@ impl Config {
              })
              .unwrap_or_default();
          let terminal_resize_reflow = resolve_terminal_resize_reflow_config(&cfg);
@@ -241,7 +241,7 @@ index 341dacf803..804a0a0de8 100644
  
          let agent_roles =
              load_agent_roles(fs, &cfg, &config_layer_stack, &mut startup_warnings).await?;
-@@ -5192,6 +5240,7 @@ impl Config {
+@@ -5223,6 +5271,7 @@ impl Config {
                  .unwrap_or_default(),
              tui_status_line: cfg.tui.as_ref().and_then(|t| t.status_line.clone()),
              tui_status_line_provider: cfg.tui.as_ref().and_then(|t| t.status_line_provider.clone()),
@@ -330,10 +330,10 @@ index a837190042..bf34754648 100644
          tui_terminal_title: None,
          tui_theme: None,
 diff --git a/codex-rs/tui/src/app/event_dispatch.rs b/codex-rs/tui/src/app/event_dispatch.rs
-index 89b9141e2a..10e193c63f 100644
+index 2b0ed47102..03b3164500 100644
 --- a/codex-rs/tui/src/app/event_dispatch.rs
 +++ b/codex-rs/tui/src/app/event_dispatch.rs
-@@ -4341,6 +4341,11 @@ impl App {
+@@ -4475,6 +4475,11 @@ impl App {
                      tui.frame_requester().schedule_frame();
                  }
              }
@@ -346,10 +346,10 @@ index 89b9141e2a..10e193c63f 100644
                  self.chat_widget.cancel_status_line_setup();
                  self.chat_widget.refresh_config_panel(/*notice*/ None);
 diff --git a/codex-rs/tui/src/app/input.rs b/codex-rs/tui/src/app/input.rs
-index 4d95c5baac..93e06f3a23 100644
+index ad5349bc1f..d96526a2ba 100644
 --- a/codex-rs/tui/src/app/input.rs
 +++ b/codex-rs/tui/src/app/input.rs
-@@ -470,6 +470,7 @@ impl App {
+@@ -506,6 +506,7 @@ impl App {
      }
  
      pub(super) async fn launch_external_editor(&mut self, tui: &mut tui::Tui) {
@@ -357,7 +357,7 @@ index 4d95c5baac..93e06f3a23 100644
          self.chat_widget
              .empty_state_animation
              .borrow_mut()
-@@ -511,6 +512,7 @@ impl App {
+@@ -547,6 +548,7 @@ impl App {
              })
              .await;
          self.reset_external_editor_state(tui);
@@ -393,10 +393,10 @@ index be195d5aa3..7b2834d3c1 100644
                  self.refresh_status_line();
              }
 diff --git a/codex-rs/tui/src/app/tests.rs b/codex-rs/tui/src/app/tests.rs
-index 095356d59f..38d38a6538 100644
+index 66d1c1846c..1f41d6215b 100644
 --- a/codex-rs/tui/src/app/tests.rs
 +++ b/codex-rs/tui/src/app/tests.rs
-@@ -5129,7 +5129,7 @@ async fn handle_start_side_seeds_navigation_before_thread_started() -> Result<()
+@@ -5155,7 +5155,7 @@ async fn handle_start_side_seeds_navigation_before_thread_started() -> Result<()
      app.view_for_thread_mut(parent)
          .unwrap()
          .chat_widget
@@ -422,10 +422,10 @@ index 04789ad1a2..0ebd241d44 100644
          assert!(remaining > WORKING_DELAY - Duration::from_secs(elapsed + 1));
      }
 diff --git a/codex-rs/tui/src/app_event.rs b/codex-rs/tui/src/app_event.rs
-index 87b4ab2ba4..92f70e1867 100644
+index c9c37aa82a..0aa5eb5a4f 100644
 --- a/codex-rs/tui/src/app_event.rs
 +++ b/codex-rs/tui/src/app_event.rs
-@@ -70,6 +70,7 @@ use codex_protocol::models::ActivePermissionProfile;
+@@ -71,6 +71,7 @@ use codex_protocol::models::ActivePermissionProfile;
  use codex_realtime_webrtc::StartedRealtimeWebrtcSession;
  
  use crate::history_cell::HistoryCell;
@@ -433,7 +433,7 @@ index 87b4ab2ba4..92f70e1867 100644
  
  #[derive(Debug)]
  pub(crate) struct RealtimeWebrtcStartupFailure {
-@@ -2036,6 +2037,8 @@ pub(crate) enum AppEvent {
+@@ -2112,6 +2113,8 @@ pub(crate) enum AppEvent {
          request_id: Uuid,
          result: Result<crate::workspace_messages::WorkspaceHeadlineFetchResult, String>,
      },
@@ -443,10 +443,10 @@ index 87b4ab2ba4..92f70e1867 100644
      StatusLineSetup {
          items: Vec<StatusLineItem>,
 diff --git a/codex-rs/tui/src/bottom_pane/chat_composer.rs b/codex-rs/tui/src/bottom_pane/chat_composer.rs
-index 5c24663994..a13f11b034 100644
+index be20084320..0e5a6edb33 100644
 --- a/codex-rs/tui/src/bottom_pane/chat_composer.rs
 +++ b/codex-rs/tui/src/bottom_pane/chat_composer.rs
-@@ -343,6 +343,8 @@ use crate::key_hint;
+@@ -347,6 +347,8 @@ use crate::key_hint;
  use crate::key_hint::KeyBinding;
  use crate::key_hint::ShortcutHint;
  use crate::key_hint::has_ctrl_or_alt;
@@ -455,7 +455,7 @@ index 5c24663994..a13f11b034 100644
  use codex_message_history::HistoryBatchCursor;
  use crossterm::event::KeyCode;
  use crossterm::event::KeyEvent;
-@@ -395,6 +397,7 @@ use super::footer::render_context_right;
+@@ -399,6 +401,7 @@ use super::footer::render_context_right;
  use super::footer::render_footer_from_props;
  use super::footer::render_footer_hint_items;
  use super::footer::render_footer_line;
@@ -463,7 +463,7 @@ index 5c24663994..a13f11b034 100644
  use super::footer::reset_mode_after_activity;
  use super::footer::side_conversation_context_line;
  use super::footer::toggle_shortcut_mode;
-@@ -810,6 +813,7 @@ impl ChatComposer {
+@@ -817,6 +820,7 @@ impl ChatComposer {
                  status_line_value: None,
                  labeled_status_line: Default::default(),
                  status_line_area: std::cell::Cell::default(),
@@ -471,7 +471,7 @@ index 5c24663994..a13f11b034 100644
                  status_line_enabled: false,
                  side_conversation_context_label: None,
                  active_agent_label: None,
-@@ -4585,6 +4589,64 @@ impl ChatComposer {
+@@ -4581,6 +4585,64 @@ impl ChatComposer {
          }
      }
  
@@ -536,7 +536,7 @@ index 5c24663994..a13f11b034 100644
      /// Replaces the contextual footer label for the currently viewed agent.
      ///
      /// Returning `false` means the value was unchanged, so callers can skip redraw work. This
-@@ -4836,6 +4898,18 @@ impl ChatComposer {
+@@ -4832,6 +4894,18 @@ impl ChatComposer {
                          }
                      } else if let Some(items) = active_footer_hint_override {
                          render_footer_hint_items(hint_rect, buf, items);
@@ -555,7 +555,7 @@ index 5c24663994..a13f11b034 100644
                      } else if !passive_mode {
                          render_footer_from_props(
                              hint_rect,
-@@ -5248,6 +5322,150 @@ mod tests {
+@@ -5244,6 +5318,150 @@ mod tests {
          );
      }
  
@@ -707,10 +707,10 @@ index 5c24663994..a13f11b034 100644
      fn footer_flash_expires_and_falls_back_to_hint_override() {
          let (tx, _rx) = unbounded_channel::<AppEvent>();
 diff --git a/codex-rs/tui/src/bottom_pane/chat_composer/footer_state.rs b/codex-rs/tui/src/bottom_pane/chat_composer/footer_state.rs
-index 2d33e3ccb1..2d780b6dc2 100644
+index 8969a87b1d..5bdfdefd68 100644
 --- a/codex-rs/tui/src/bottom_pane/chat_composer/footer_state.rs
 +++ b/codex-rs/tui/src/bottom_pane/chat_composer/footer_state.rs
-@@ -218,10 +218,26 @@ impl super::ChatComposer {
+@@ -219,10 +219,26 @@ impl super::ChatComposer {
          if self.draft.textarea.vim_query().is_some() || self.footer.flash_visible() {
              return Some(1);
          }
@@ -738,7 +738,7 @@ index 2d33e3ccb1..2d780b6dc2 100644
      }
  
      pub(crate) fn empty_state_composer(
-@@ -323,6 +339,14 @@ impl super::ChatComposer {
+@@ -354,6 +370,14 @@ impl super::ChatComposer {
              return hints
                  .desired_rows(super::passive_hints::hint_area(Rect::new(0, 0, width, 1)).width);
          }
@@ -753,7 +753,7 @@ index 2d33e3ccb1..2d780b6dc2 100644
          options.footer.map_or_else(
              || {
                  self.custom_footer_height()
-@@ -413,6 +437,7 @@ pub(super) struct FooterState {
+@@ -444,6 +468,7 @@ pub(super) struct FooterState {
      pub(super) status_line_value: Option<StatusLine>,
      pub(super) labeled_status_line: std::cell::RefCell<Option<StatusLine>>,
      pub(super) status_line_area: std::cell::Cell<Rect>,
@@ -762,10 +762,10 @@ index 2d33e3ccb1..2d780b6dc2 100644
      pub(super) side_conversation_context_label: Option<String>,
      pub(super) active_agent_label: Option<String>,
 diff --git a/codex-rs/tui/src/bottom_pane/chat_composer/status_surface.rs b/codex-rs/tui/src/bottom_pane/chat_composer/status_surface.rs
-index 1f11189a9f..0010c7af28 100644
+index b36eb1be80..63bde77fb4 100644
 --- a/codex-rs/tui/src/bottom_pane/chat_composer/status_surface.rs
 +++ b/codex-rs/tui/src/bottom_pane/chat_composer/status_surface.rs
-@@ -74,6 +74,9 @@ impl ChatComposer {
+@@ -103,6 +103,9 @@ impl ChatComposer {
          mut bounds: Size,
          options: ComposerRenderOptions<'_>,
      ) -> u16 {
@@ -776,10 +776,10 @@ index 1f11189a9f..0010c7af28 100644
          if focus == StatusLineFocus::Focused && self.active_status_transition().is_some() {
              bounds.height = bounds.height.min(1);
 diff --git a/codex-rs/tui/src/bottom_pane/footer.rs b/codex-rs/tui/src/bottom_pane/footer.rs
-index 05aeefcda9..4a336fb6c2 100644
+index 58340acd30..8fc59c0ec1 100644
 --- a/codex-rs/tui/src/bottom_pane/footer.rs
 +++ b/codex-rs/tui/src/bottom_pane/footer.rs
-@@ -239,8 +239,12 @@ pub(crate) fn footer_height(props: &FooterProps, width: u16) -> u16 {
+@@ -240,8 +240,12 @@ pub(crate) fn footer_height(props: &FooterProps, width: u16) -> u16 {
  
  /// Render a single precomputed footer line.
  pub(crate) fn render_footer_line(area: Rect, buf: &mut Buffer, line: Line<'static>) {
@@ -794,10 +794,10 @@ index 05aeefcda9..4a336fb6c2 100644
          " ".repeat(FOOTER_INDENT_COLS).into(),
      ))
 diff --git a/codex-rs/tui/src/bottom_pane/mod.rs b/codex-rs/tui/src/bottom_pane/mod.rs
-index 45cdb748e8..d8b20810a9 100644
+index d54e4b2987..43f8e1645f 100644
 --- a/codex-rs/tui/src/bottom_pane/mod.rs
 +++ b/codex-rs/tui/src/bottom_pane/mod.rs
-@@ -2883,6 +2883,21 @@ impl BottomPane {
+@@ -2942,6 +2942,21 @@ impl BottomPane {
          }
      }
  
@@ -820,7 +820,7 @@ index 45cdb748e8..d8b20810a9 100644
          if self.composer.set_status_line_enabled(enabled) {
              self.request_redraw();
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
-index 059354b209..795c95d2b6 100644
+index 65b894b6ec..02101102a5 100644
 --- a/codex-rs/tui/src/chatwidget.rs
 +++ b/codex-rs/tui/src/chatwidget.rs
 @@ -399,6 +399,7 @@ mod settings;
@@ -831,7 +831,7 @@ index 059354b209..795c95d2b6 100644
  mod status_state;
  mod windows_sandbox_prompts;
  use self::status_state::StatusIndicatorState;
-@@ -876,6 +877,8 @@ pub(crate) struct ChatWidget {
+@@ -880,6 +881,8 @@ pub(crate) struct ChatWidget {
      status_line_workspace_headline_last_requested_at: Option<Instant>,
      // Set after the backend reports the workspace-message feature gate is disabled.
      status_line_workspace_messages_disabled: bool,
@@ -840,7 +840,7 @@ index 059354b209..795c95d2b6 100644
      // Cached backend-estimated cost and bounded refresh state for the current thread.
      thread_usage: thread_usage::ThreadUsageState,
      // Current thread-goal status shown in the status line when plan mode is inactive.
-@@ -1294,6 +1297,7 @@ impl ChatWidget {
+@@ -1316,6 +1319,7 @@ impl ChatWidget {
              self.refresh_terminal_title();
          }
          self.refresh_status_line_if_workspace_headline_due();
@@ -848,7 +848,7 @@ index 059354b209..795c95d2b6 100644
          self.refresh_thread_usage_if_settlement_due();
          self.refresh_terminal_program_status();
      }
-@@ -1853,7 +1857,22 @@ impl ChatWidget {
+@@ -1879,7 +1883,22 @@ impl ChatWidget {
      ///
      /// Live stream wrapping stays consistent with the current viewport while finalized transcript
      /// rebuilding runs through app-level resize reflow.
@@ -872,7 +872,7 @@ index 059354b209..795c95d2b6 100644
          let had_rendered_width = self.last_rendered_width.get().is_some();
          self.last_rendered_width.set(Some(width));
          let stream_width = self.current_stream_width(/*reserved_cols*/ 2);
-@@ -1876,7 +1895,7 @@ impl ChatWidget {
+@@ -1902,7 +1921,7 @@ impl ChatWidget {
              return None;
          }
          let previous = self.transcript.active_cell_revision;
@@ -882,10 +882,10 @@ index 059354b209..795c95d2b6 100644
          (previous != reflowed).then_some((previous, reflowed))
      }
 diff --git a/codex-rs/tui/src/chatwidget/constructor.rs b/codex-rs/tui/src/chatwidget/constructor.rs
-index 8a10d4c4b8..2b6cf25eee 100644
+index fd0c0a317c..b875583e8b 100644
 --- a/codex-rs/tui/src/chatwidget/constructor.rs
 +++ b/codex-rs/tui/src/chatwidget/constructor.rs
-@@ -397,6 +397,7 @@ impl ChatWidget {
+@@ -399,6 +399,7 @@ impl ChatWidget {
              status_line_workspace_headline_pending_request_id: None,
              status_line_workspace_headline_last_requested_at: None,
              status_line_workspace_messages_disabled: false,
@@ -1531,10 +1531,10 @@ index 26b6f66314..e24130e617 100644
      });
  }
 diff --git a/codex-rs/tui/src/lib.rs b/codex-rs/tui/src/lib.rs
-index d1fd3d1afb..62a9e7e7d9 100644
+index 65d7fecd34..78725afc8b 100644
 --- a/codex-rs/tui/src/lib.rs
 +++ b/codex-rs/tui/src/lib.rs
-@@ -237,6 +237,7 @@ mod startup_presentation;
+@@ -238,6 +238,7 @@ mod startup_presentation;
  mod startup_recovery;
  mod status;
  mod status_indicator_widget;
@@ -1543,11 +1543,11 @@ index d1fd3d1afb..62a9e7e7d9 100644
  mod statusline_provider;
  mod streaming;
 diff --git a/codex-rs/tui/src/status_indicator_widget.rs b/codex-rs/tui/src/status_indicator_widget.rs
-index e3675ff495..5d59546b66 100644
+index ff60dc1ce5..bec5a83c45 100644
 --- a/codex-rs/tui/src/status_indicator_widget.rs
 +++ b/codex-rs/tui/src/status_indicator_widget.rs
-@@ -445,7 +445,7 @@ mod tests {
-             let after = Instant::now();
+@@ -452,7 +452,7 @@ mod tests {
+             };
              let requested = requests.try_recv().expect("scheduled frame");
              let interval = Duration::from_millis(expected_ms);
 -            assert!((before + interval..=after + interval).contains(&requested));
