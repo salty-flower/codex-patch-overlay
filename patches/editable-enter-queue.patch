@@ -2825,16 +2825,10 @@ index f85d070b9d..d1c8d77307 100644
          pending_user_message_client_id: None,
          submit_pending_steers_after_interrupt: true,
 diff --git a/codex-rs/tui/src/chatwidget/tests/helpers.rs b/codex-rs/tui/src/chatwidget/tests/helpers.rs
-index 77d1ce1b91..ced269fb9f 100644
+index 77d1ce1b91..aff457a518 100644
 --- a/codex-rs/tui/src/chatwidget/tests/helpers.rs
 +++ b/codex-rs/tui/src/chatwidget/tests/helpers.rs
-@@ -1132,11 +1132,14 @@ pub(crate) fn complete_assistant_message(
- 
- pub(super) fn pending_steer(text: &str) -> PendingSteer {
-     PendingSteer {
--        client_id: "test-submission".to_string(),
-+        client_id: format!("id-{text}"),
-         admitted_turn_id: None,
+@@ -1137,6 +1137,9 @@ pub(super) fn pending_steer(text: &str) -> PendingSteer {
          retry_on_interrupt: false,
          needs_confirmation: false,
          optimistically_rendered: false,
@@ -2891,7 +2885,7 @@ index 77d1ce1b91..ced269fb9f 100644
              },
              /*started_at_ms*/ None,
 diff --git a/codex-rs/tui/src/chatwidget/tests/review_mode.rs b/codex-rs/tui/src/chatwidget/tests/review_mode.rs
-index 8ee205f47a..5b59e79382 100644
+index 8ee205f47a..0fe0cd1951 100644
 --- a/codex-rs/tui/src/chatwidget/tests/review_mode.rs
 +++ b/codex-rs/tui/src/chatwidget/tests/review_mode.rs
 @@ -428,6 +428,7 @@ async fn restore_thread_input_state_restores_pending_steers_without_downgrading_
@@ -2910,10 +2904,17 @@ index 8ee205f47a..5b59e79382 100644
              user_turn_pending_start: false,
              pending_user_message_client_id: None,
              submit_pending_steers_after_interrupt: false,
-@@ -591,6 +593,121 @@ async fn steer_enter_uses_pending_steers_while_final_answer_stream_is_active() {
+@@ -591,6 +593,128 @@ async fn steer_enter_uses_pending_steers_while_final_answer_stream_is_active() {
      assert!(lines_to_single_string(&inserted[0]).contains("queued while streaming"));
  }
  
++fn keyed_pending_steer(text: &str) -> PendingSteer {
++    PendingSteer {
++        client_id: format!("id-{text}"),
++        ..pending_steer(text)
++    }
++}
++
 +#[tokio::test]
 +async fn alt_up_recalls_latest_pending_steer_once_and_merges_new_draft() {
 +    let (mut chat, mut rx, _op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
@@ -2921,9 +2922,9 @@ index 8ee205f47a..5b59e79382 100644
 +    chat.turn_lifecycle.last_turn_id = Some("turn-1".to_string());
 +    chat.on_task_started();
 +
-+    let mut earlier = pending_steer("earlier");
++    let mut earlier = keyed_pending_steer("earlier");
 +    earlier.edit_order = 1;
-+    let mut latest = pending_steer("latest");
++    let mut latest = keyed_pending_steer("latest");
 +    latest.edit_order = 2;
 +    chat.input_queue.pending_steers.push_back(earlier);
 +    chat.input_queue.pending_steers.push_back(latest);
@@ -2968,10 +2969,10 @@ index 8ee205f47a..5b59e79382 100644
 +    let (mut chat, mut rx, _op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
 +    chat.input_queue
 +        .pending_steers
-+        .push_back(pending_steer("first"));
++        .push_back(keyed_pending_steer("first"));
 +    chat.input_queue
 +        .pending_steers
-+        .push_back(pending_steer("second"));
++        .push_back(keyed_pending_steer("second"));
 +
 +    complete_user_message_with_client_id(&mut chat, "user-second", "id-second", "second");
 +
@@ -2995,7 +2996,7 @@ index 8ee205f47a..5b59e79382 100644
 +    let (mut chat, mut rx, _op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
 +    chat.input_queue
 +        .pending_steers
-+        .push_back(pending_steer("first"));
++        .push_back(keyed_pending_steer("first"));
 +
 +    complete_user_message_with_client_id(&mut chat, "user-unknown", "unknown-id", "first");
 +
@@ -3008,7 +3009,7 @@ index 8ee205f47a..5b59e79382 100644
 +#[tokio::test]
 +async fn consumed_pending_steer_is_hidden_and_not_restored() {
 +    let (mut chat, mut rx, _op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
-+    let mut pending = pending_steer("already claimed");
++    let mut pending = keyed_pending_steer("already claimed");
 +    pending.state = PendingSteerState::Recalling;
 +    chat.input_queue.pending_steers.push_back(pending);
 +    chat.bottom_pane
