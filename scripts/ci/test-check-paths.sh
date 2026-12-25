@@ -85,4 +85,11 @@ if [[ "$rename_output" != "$expected_rename" ]]; then
   exit 1
 fi
 
+# Delayed piped git diff into an early-returning auto-release branch must not SIGPIPE (exit 141) under pipefail.
+auto_release_pipe_output="$({ git -C "$tmp_repo" rev-parse HEAD >/dev/null; git -C "$tmp_repo" diff --no-renames --name-only -z "${base_sha}...HEAD"; } | EVENT_NAME="pull_request" HEAD_REF="auto-release/rust-v0.180.0" bash "$script")"
+if [[ "$auto_release_pipe_output" != "$expected_rename" ]]; then
+  echo "FAIL (piped git diff on auto-release branch): expected $expected_rename, got $auto_release_pipe_output" >&2
+  exit 1
+fi
+
 echo "PASS: check-paths.sh NUL-delimited and rename-safe path classification verified"
