@@ -1,5 +1,5 @@
 diff --git a/codex-rs/codex-api/src/common.rs b/codex-rs/codex-api/src/common.rs
-index 16a0f5bb4b..9a86a35c74 100644
+index bb3e611b3d..23999745ea 100644
 --- a/codex-rs/codex-api/src/common.rs
 +++ b/codex-rs/codex-api/src/common.rs
 @@ -208,6 +208,10 @@ pub enum ResponseEvent {
@@ -38,7 +38,7 @@ index e94980e1a1..f97e4ccd47 100644
                      let _ = tx_event.send(Ok(metadata_event)).await;
                  }
 diff --git a/codex-rs/codex-api/src/sse/responses.rs b/codex-rs/codex-api/src/sse/responses.rs
-index cd262f23b2..8a50f0ebf9 100644
+index 3b1e420eed..3e352e18f0 100644
 --- a/codex-rs/codex-api/src/sse/responses.rs
 +++ b/codex-rs/codex-api/src/sse/responses.rs
 @@ -220,6 +220,22 @@ impl ResponsesStreamEvent {
@@ -64,7 +64,7 @@ index cd262f23b2..8a50f0ebf9 100644
      pub(crate) fn turn_state(&self) -> Option<String> {
          if self.kind() != "response.metadata" {
              return None;
-@@ -705,6 +721,14 @@ async fn process_sse_with_treatment(
+@@ -706,6 +722,14 @@ async fn process_sse_with_treatment(
              }
              last_server_model = Some(model);
          }
@@ -79,7 +79,7 @@ index cd262f23b2..8a50f0ebf9 100644
          for metadata_event in metadata_events {
              if tx_event.send(Ok(metadata_event)).await.is_err() {
                  return;
-@@ -1764,7 +1788,7 @@ mod tests {
+@@ -1767,7 +1791,7 @@ mod tests {
      }
  
      #[tokio::test]
@@ -88,7 +88,7 @@ index cd262f23b2..8a50f0ebf9 100644
          let events = run_sse(vec![
              json!({
                  "type": "response.created",
-@@ -1783,10 +1807,16 @@ mod tests {
+@@ -1786,10 +1810,16 @@ mod tests {
          ])
          .await;
  
@@ -106,13 +106,13 @@ index cd262f23b2..8a50f0ebf9 100644
 +        assert_matches!(
 +            &events[2],
              ResponseEvent::Completed {
+                 interrupted: false,
                  response_id,
-                 engine_timing: None,
 diff --git a/codex-rs/core/src/client_common.rs b/codex-rs/core/src/client_common.rs
-index 920da724b3..5ee422dcc5 100644
+index 2a5f03a02e..b8370f802b 100644
 --- a/codex-rs/core/src/client_common.rs
 +++ b/codex-rs/core/src/client_common.rs
-@@ -170,6 +170,7 @@ pub(crate) enum SamplingOutput {
+@@ -176,6 +176,7 @@ pub(crate) enum SamplingOutput {
  pub(crate) fn sampling_output(event: &ResponseEvent) -> SamplingOutput {
      let accepted = match event {
          ResponseEvent::ServerModel(_)
@@ -121,7 +121,7 @@ index 920da724b3..5ee422dcc5 100644
          | ResponseEvent::SafetyBuffering(_)
          | ResponseEvent::ServerReasoningIncluded(_)
 diff --git a/codex-rs/core/src/guardian/response_resampling.rs b/codex-rs/core/src/guardian/response_resampling.rs
-index a24355905c..00977aeada 100644
+index dd17ce5431..db852cf0eb 100644
 --- a/codex-rs/core/src/guardian/response_resampling.rs
 +++ b/codex-rs/core/src/guardian/response_resampling.rs
 @@ -86,6 +86,7 @@ impl ResponseResampling {
@@ -133,10 +133,10 @@ index a24355905c..00977aeada 100644
              | ResponseEvent::TurnModerationMetadata(_)
              | ResponseEvent::GuardianAssessment(_)
 diff --git a/codex-rs/core/src/session/mod.rs b/codex-rs/core/src/session/mod.rs
-index 433a985256..afeb3c28c7 100644
+index 6625378537..6a16b2af54 100644
 --- a/codex-rs/core/src/session/mod.rs
 +++ b/codex-rs/core/src/session/mod.rs
-@@ -5509,6 +5509,36 @@ impl Session {
+@@ -5544,6 +5544,36 @@ impl Session {
          true
      }
  
@@ -174,10 +174,10 @@ index 433a985256..afeb3c28c7 100644
          self: &Arc<Self>,
          turn_context: &Arc<TurnContext>,
 diff --git a/codex-rs/core/src/session/turn.rs b/codex-rs/core/src/session/turn.rs
-index 37c0218efe..22512e8bbd 100644
+index bdf7cb6797..4e9947599f 100644
 --- a/codex-rs/core/src/session/turn.rs
 +++ b/codex-rs/core/src/session/turn.rs
-@@ -3979,6 +3979,19 @@ async fn try_run_sampling_request(
+@@ -3857,6 +3857,19 @@ async fn try_run_sampling_request(
                          .store(true, Ordering::Relaxed);
                  }
              }

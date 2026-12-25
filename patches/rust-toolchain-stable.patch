@@ -1,18 +1,5 @@
-diff --git a/codex-rs/core/src/responses_metadata.rs b/codex-rs/core/src/responses_metadata.rs
-index 0c58636de2..b36f2aa0c2 100644
---- a/codex-rs/core/src/responses_metadata.rs
-+++ b/codex-rs/core/src/responses_metadata.rs
-@@ -426,7 +426,7 @@ impl CodexResponsesMetadata {
-     pub(crate) fn client_metadata(
-         &self,
-         originator: &str,
--        include_internal: bool,
-+        _include_internal: bool,
-     ) -> HashMap<String, String> {
-         let mut client_metadata = HashMap::from([
-             (
 diff --git a/codex-rs/core/src/session/tests.rs b/codex-rs/core/src/session/tests.rs
-index 5bc34665a7..35f946bce7 100644
+index 06edb09e70..2753b1a1ac 100644
 --- a/codex-rs/core/src/session/tests.rs
 +++ b/codex-rs/core/src/session/tests.rs
 @@ -1,6 +1,4 @@
