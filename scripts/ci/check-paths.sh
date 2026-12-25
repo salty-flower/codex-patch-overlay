@@ -8,7 +8,13 @@ event_name="${EVENT_NAME:-}"
 head_ref="${HEAD_REF:-}"
 
 # Always run the full check suite on main pushes, manual runs, and auto-release PRs.
+# Drain non-TTY stdin before exiting so a piped `git diff ... | check-paths.sh`
+# under `set -o pipefail` never fails with SIGPIPE (exit 141) when `git diff`
+# writes after an early exit closes the pipe.
 if [[ "$event_name" != "pull_request" ]] || [[ "$head_ref" =~ ^auto-release/rust-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  if [[ ! -t 0 ]]; then
+    cat > /dev/null
+  fi
   echo "nix_build=true"
   echo "test=true"
   exit 0
