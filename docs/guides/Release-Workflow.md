@@ -24,6 +24,14 @@ Always verify ALL enabled patches applied cumulatively, not just the one you tou
 Use `--all-systems` to evaluate every declared platform without omitted-system warnings.
 Nix still builds only the current platform's checks, so macOS and Linux build gates run on their respective hosts.
 
+## Incremental CI Caching
+
+| Lane | Cache Unit | Quota Guard & Concurrency |
+| --- | --- | --- |
+| `check.yml` (`nix-build`) | Two-stage Linux split: `packages.x86_64-linux.codex-cargo-deps` (stubbed workspace `.rs`, pure-Nix manifest-only patch diffs, recorded `$NIX_BUILD_TOP`) + `checks.x86_64-linux.codex-patched` via `actions/cache` + `nix copy` | Stage 1 compiles `.rlib`s across `--cores 4` and saves before Stage 2 runs; Stage 2 skips artifact extraction if `$NIX_BUILD_TOP` differs and links at `--cores 2` within 16 GiB RAM |
+| `check.yml` (`test`) | `mozilla-actions/sccache-action` (`SCCACHE_GHA_ENABLED=true`, `SCCACHE_IDLE_TIMEOUT=0`) per-crate cache + `Swatinem/rust-cache` (`cache-targets: false`, `cache-bin: false`, `cache-on-failure: true`) for registry/git checkouts | `scripts/ci/nextest-overlay.toml` (`--profile overlay-ci`) runs in-memory unit tests at `num-cpus` and caps `codex-core`, `codex-app-server`, `codex-login`, `codex-arg0` at `max-threads = 2` with `threads-required = 2` |
+| `release.yml` (`build`) | `Swatinem/rust-cache` restores from `main` with `save-if: ${{ github.ref_type != 'tag' }}` | Blocks ~8.5 GiB of tag-isolated write-only archives on routine tag releases while leaving `workflow_dispatch --ref main` recovery/prerelease builds eligible to populate reusable `main` caches (which count toward the 10 GB repo quota) |
+
 ## Packaged Binaries
 
 A release must ship every executable the `codex` entrypoint resolves at runtime,

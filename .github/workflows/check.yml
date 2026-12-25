@@ -77,8 +77,82 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h / /tmp
       - uses: ./.github/actions/install-nix
-      - name: Build patched Codex and validate package layout
+      - name: Compute Nix stage cache keys
+        id: nix-keys
         shell: bash
+        run: |
+          set -euo pipefail
+          deps_out="$(nix eval --raw .#packages.x86_64-linux.codex-cargo-deps.outPath)"
+          pkg_out="$(nix eval --raw .#checks.x86_64-linux.codex-patched.outPath)"
+          deps_base="${deps_out#/nix/store/}"
+          pkg_base="${pkg_out#/nix/store/}"
+          {
+            echo "deps_out=${deps_out}"
+            echo "pkg_out=${pkg_out}"
+            echo "deps_hash=${deps_base%%-*}"
+            echo "pkg_hash=${pkg_base%%-*}"
+          } >> "$GITHUB_OUTPUT"
+          echo "codex-cargo-deps: ${deps_out}"
+          echo "codex-patched:    ${pkg_out}"
+      - name: Restore cached Nix patched package
+        id: cache-pkg
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/nix-pkg-store
+          key: nix-codex-patched-x86_64-linux-${{ steps.nix-keys.outputs.pkg_hash }}
+      - name: Restore cached Nix dependency stage
+        id: cache-deps
+        if: steps.cache-pkg.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/nix-deps-store
+          key: nix-cargo-deps-x86_64-linux-${{ steps.nix-keys.outputs.deps_hash }}
+      - name: Import cached Nix store paths
+        shell: bash
+        env:
+          PKG_HIT: ${{ steps.cache-pkg.outputs.cache-hit }}
+          DEPS_HIT: ${{ steps.cache-deps.outputs.cache-hit }}
+          PKG_OUT: ${{ steps.nix-keys.outputs.pkg_out }}
+          DEPS_OUT: ${{ steps.nix-keys.outputs.deps_out }}
+        run: |
+          set -euo pipefail
+          nix_bin="$(command -v nix)"
+          if [[ "$PKG_HIT" == "true" ]]; then
+            sudo "$nix_bin" copy --from "file://${RUNNER_TEMP}/nix-pkg-store" --no-check-sigs "$PKG_OUT"
+            rm -rf "${RUNNER_TEMP}/nix-pkg-store"
+          elif [[ "$DEPS_HIT" == "true" ]]; then
+            sudo "$nix_bin" copy --from "file://${RUNNER_TEMP}/nix-deps-store" --no-check-sigs "$DEPS_OUT"
+            rm -rf "${RUNNER_TEMP}/nix-deps-store"
+          fi
+      - name: Build third-party Cargo dependency stage
+        id: build-deps
+        if: steps.cache-pkg.outputs.cache-hit != 'true' && steps.cache-deps.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          DEPS_OUT: ${{ steps.nix-keys.outputs.deps_out }}
+        run: |
+          set -euo pipefail
+          # Pure library compilation skips the final multi-gigabyte binary link,
+          # so all 4 runner vCPUs fit comfortably within the 16 GiB RAM budget.
+          nix build --no-link --cores 4 .#packages.x86_64-linux.codex-cargo-deps
+          nix copy --to "file://${RUNNER_TEMP}/nix-deps-store?compression=zstd" "$DEPS_OUT"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Save Nix dependency stage cache
+        if: steps.build-deps.outputs.ready == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/nix-deps-store
+          key: nix-cargo-deps-x86_64-linux-${{ steps.nix-keys.outputs.deps_hash }}
+      - name: Release temporary dependency cache staging
+        if: always() && steps.build-deps.outputs.ready == 'true'
+        shell: bash
+        run: rm -rf "${RUNNER_TEMP}/nix-deps-store"
+      - name: Build patched Codex and validate package layout
+        id: build-pkg
+        shell: bash
+        env:
+          PKG_HIT: ${{ steps.cache-pkg.outputs.cache-hit }}
+          PKG_OUT: ${{ steps.nix-keys.outputs.pkg_out }}
         run: |
           set -euo pipefail
           # Cap Cargo/Nix build parallelism to match release.yml and keep peak
@@ -86,6 +160,16 @@ jobs:
           nix build --no-link --cores 2 \
             .#checks.x86_64-linux.codex-patched \
             .#checks.x86_64-linux.package-layout
+          if [[ "$PKG_HIT" != "true" ]]; then
+            nix copy --to "file://${RUNNER_TEMP}/nix-pkg-store?compression=zstd" "$PKG_OUT"
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save Nix patched package cache
+        if: steps.build-pkg.outputs.ready == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/nix-pkg-store
+          key: nix-codex-patched-x86_64-linux-${{ steps.nix-keys.outputs.pkg_hash }}
 
   # `nix-build` builds the patched package with its `doCheck` disabled, so
   # no bundled test runs in the nix gate and a broken test can ship unnoticed.
@@ -106,6 +190,12 @@ jobs:
       RUST_MIN_STACK: "16777216"
       RUST_BACKTRACE: "1"
       TARGET: x86_64-unknown-linux-gnu
+      # Must be present in the environment before mozilla-actions/sccache-action
+      # boots the background sccache server daemon so it binds to GitHub Actions
+      # Cache v2 and stays alive across multi-minute nextest runs.
+      CARGO_INCREMENTAL: "0"
+      SCCACHE_GHA_ENABLED: "true"
+      SCCACHE_IDLE_TIMEOUT: "0"
     steps:
       - uses: actions/checkout@v7
 
@@ -122,6 +212,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: stable
+
+      - name: Start sccache compiler cache
+        uses: mozilla-actions/sccache-action@v0.0.11
+
+      - name: Enable sccache wrapper for Cargo
+        shell: bash
+        run: echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
 
       - name: Stage patched upstream
         shell: bash
@@ -224,7 +321,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: staging/openai-codex/codex-rs -> target
-          key: test
+          key: test-registry
+          # sccache caches individual compiled crates (both third-party and
+          # unchanged workspace crates) in real time, surviving failed or
+          # cancelled runs without uploading a 4.5 GiB target/ tarball. Keep
+          # rust-cache strictly for Cargo registry and git checkouts (~250 MiB).
+          cache-targets: "false"
+          cache-bin: "false"
+          cache-on-failure: "true"
 
       - name: Force-rebuild rusty_v8 against this run's archive
         working-directory: staging/openai-codex/codex-rs
@@ -245,6 +349,14 @@ jobs:
 
       - uses: taiki-e/install-action@nextest
 
+      - name: Configure tiered nextest concurrency
+        shell: bash
+        run: |
+          set -euo pipefail
+          nextest_config="staging/openai-codex/codex-rs/.config/nextest.toml"
+          test -f "$nextest_config"
+          cat scripts/ci/nextest-overlay.toml >> "$nextest_config"
+
       # Lib tests spawn these binaries from target/debug and never build them.
       # codex-core's code_mode_host tests need the host from upstream 0.163.0.
       - name: Build unit-test helpers
@@ -260,7 +372,8 @@ jobs:
           # The next step covers their process-level integration tests.
           #
           # Recheck the historical Linux exclusions on 0.157 and stable Rust.
-          # Keep process-heavy tests at two concurrent cases to limit contention.
+          # Pure in-memory unit tests run across all 4 runner vCPUs while the
+          # overlay-ci nextest profile caps process-heavy crates at 2 threads.
           # TLS fallback fixtures require the platform's default TLS backend.
           # A custom CA environment selects rustls before those fixtures run;
           # custom-CA tests supply their own explicit environment independently.
@@ -277,7 +390,7 @@ jobs:
           env -u CODEX_CA_CERTIFICATE -u SSL_CERT_FILE \
             CARGO_BIN_EXE_test_stdio_server="$PWD/target/debug/test_stdio_server" \
             CARGO_BIN_EXE_codex_code_mode_host="$PWD/target/debug/codex-code-mode-host" \
-            cargo-nextest nextest run --no-fail-fast --test-threads 2 --lib \
+            cargo-nextest nextest run --profile overlay-ci --no-fail-fast --lib \
             -p codex-arg0 \
             -p codex-config \
             -p codex-tui \
@@ -316,3 +429,8 @@ jobs:
           cargo nextest run --no-fail-fast --test-threads 1 --test all \
             -p codex-core -p codex-app-server -p codex-login \
             -E 'test(auth_helper) or test(helper_step) or test(login_server) or test(responses_websocket_blackholed_reuse_reconnects_with_full_context)'
+
+      - name: Report sccache statistics
+        if: always()
+        shell: bash
+        run: sccache --show-stats || true

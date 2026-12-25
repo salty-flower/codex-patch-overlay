@@ -274,6 +274,12 @@ jobs:
         with:
           workspaces: staging/openai-codex/codex-rs -> target
           key: ${{ matrix.target }}
+          # Tag-push builds run on refs/tags/<tag>; GitHub Actions isolates tag
+          # caches from future tags and branches while counting them (~8.5 GiB
+          # across darwin + musl) against the 10 GB repository cache limit,
+          # evicting PR and main check caches. Restore any matching cache from
+          # main without uploading write-only tag archives.
+          save-if: ${{ github.ref_type != 'tag' }}
 
       - name: Force-rebuild rusty_v8 against this run's archive
         working-directory: staging/openai-codex/codex-rs

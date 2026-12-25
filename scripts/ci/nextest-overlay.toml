@@ -1,0 +1,17 @@
+
+# Appended by codex-patch-overlay check.yml to run in-memory unit tests across
+# all runner vCPUs while keeping process-, sandbox-, and server-heavy crates
+# capped at 2 concurrent cases (each reserving 2 thread slots so 4-vCPU runners
+# do not pile extra tests onto active heavy cases) and inheriting upstream
+# retries and slow-timeouts.
+[test-groups.overlay_process_heavy]
+max-threads = 2
+
+[profile.overlay-ci]
+inherits = "default"
+test-threads = "num-cpus"
+
+[[profile.overlay-ci.overrides]]
+filter = 'package(codex-core) | package(codex-app-server) | package(codex-login) | package(codex-arg0)'
+test-group = 'overlay_process_heavy'
+threads-required = 2
