@@ -47,6 +47,7 @@
         {
           default = pkgs.codex-patched;
           codex-patched = pkgs.codex-patched;
+          codex-cargo-deps = pkgs.codex-cargo-deps;
           rust-toolchain = pkgs.codex-rust-toolchain;
         }
       );
@@ -171,6 +172,7 @@
                 ${pkgs.yq-go}/bin/yq -e '.jobs.publish.steps[] | select(.name == "Move latest release ref").run | contains("scripts/move-latest-release-ref.nu")' ${./.github/workflows/release.yml} > /dev/null
                 ${pkgs.yq-go}/bin/yq -e '.jobs.build."timeout-minutes" >= 120' ${./.github/workflows/release.yml} > /dev/null
                 ${pkgs.yq-go}/bin/yq -e '.jobs.build.steps[] | select(.uses == "Swatinem/rust-cache@v2").with.key == "''${{ matrix.target }}"' ${./.github/workflows/release.yml} > /dev/null
+                ${pkgs.yq-go}/bin/yq -e ${pkgs.lib.escapeShellArg ''(.jobs.build.steps[] | select(.uses == "Swatinem/rust-cache@v2").with."save-if") == "''${{ github.ref_type != 'tag' }}"''} ${./.github/workflows/release.yml} > /dev/null
                 touch $out
               '';
           # Codex resolves helper executables next to its own binary at runtime
@@ -220,8 +222,10 @@
               {
                 nativeBuildInputs = [
                   pkgs.bash
+                  pkgs.codex-rust-toolchain
                   pkgs.git
                   pkgs.nushell
+                  pkgs.python3
                   pkgs.ripgrep
                   pkgs.yq-go
                 ];
@@ -232,12 +236,30 @@
                 nu --no-config-file ${./scripts}/test-patch-rebase.nu
                 nu --no-config-file ${./scripts}/test-merge-verify.nu
                 bash ${./scripts/ci/test-check-paths.sh} ${./scripts/ci/check-paths.sh}
+                bash ${./scripts/ci/test-stub-workspace-sources.sh} ${./scripts/ci/stub-workspace-sources.py}
 
+                ${pkgs.yq-go}/bin/yq -o=json -e '."test-groups".overlay_process_heavy."max-threads" == 2 and .profile."overlay-ci".inherits == "default" and .profile."overlay-ci"."test-threads" == "num-cpus" and .profile."overlay-ci".overrides[0]."threads-required" == 2' ${./scripts/ci/nextest-overlay.toml} > /dev/null
                 ${pkgs.yq-go}/bin/yq -e '.permissions."pull-requests" == "write"' ${./.github/workflows/auto-release.yml} > /dev/null
                 ${pkgs.yq-go}/bin/yq -e '(.on.workflow_run.workflows | length) == 1 and .on.workflow_run.workflows[0] == "check"' ${./.github/workflows/auto-release-merge.yml} > /dev/null
                 ${pkgs.yq-go}/bin/yq -e '.jobs."merge-and-tag".if | contains("head_repository.full_name == github.repository")' ${./.github/workflows/auto-release-merge.yml} > /dev/null
                 ${pkgs.yq-go}/bin/yq -e '.jobs."merge-and-tag".if | contains("auto-release/rust-v")' ${./.github/workflows/auto-release-merge.yml} > /dev/null
                 ${pkgs.yq-go}/bin/yq -e '(.jobs | has("changes")) and (.jobs | has("nix-fast")) and (.jobs | has("nix-build")) and (.jobs | has("test"))' ${./.github/workflows/check.yml} > /dev/null
+                ${pkgs.yq-go}/bin/yq -e '[.jobs."nix-build".steps[].uses == "actions/cache/restore@v4"] | any' ${./.github/workflows/check.yml} > /dev/null
+                ${pkgs.yq-go}/bin/yq -e '[.jobs."nix-build".steps[].uses == "actions/cache/save@v4"] | any' ${./.github/workflows/check.yml} > /dev/null
+                ${pkgs.yq-go}/bin/yq -e '[.jobs.test.steps[].uses // "" | contains("mozilla-actions/sccache-action@")] | any' ${./.github/workflows/check.yml} > /dev/null
+                ${pkgs.yq-go}/bin/yq -e '(.jobs.test.steps[] | select(.uses == "Swatinem/rust-cache@v2").with) | (."cache-targets" == "false" and ."cache-bin" == "false" and ."cache-on-failure" == "true")' ${./.github/workflows/check.yml} > /dev/null
+                ${pkgs.yq-go}/bin/yq -e '.jobs.test.env.SCCACHE_GHA_ENABLED == "true" and .jobs.test.env.SCCACHE_IDLE_TIMEOUT == "0" and .jobs.test.env.CARGO_INCREMENTAL == "0"' ${./.github/workflows/check.yml} > /dev/null
+                ${pkgs.ripgrep}/bin/rg -qF -- '.#packages.x86_64-linux.codex-cargo-deps' ${./.github/workflows/check.yml}
+                ${pkgs.ripgrep}/bin/rg -qF -- 'RUSTC_WRAPPER=sccache' ${./.github/workflows/check.yml}
+                ${pkgs.ripgrep}/bin/rg -qF -- 'sccache --show-stats' ${./.github/workflows/check.yml}
+                ${pkgs.ripgrep}/bin/rg -qF -- '--profile overlay-ci' ${./.github/workflows/check.yml}
+                ${pkgs.ripgrep}/bin/rg -qF -- '--format=posix --sort=name' ${./overlays/codex-patched.nix}
+                ${pkgs.ripgrep}/bin/rg -qF -- 'build-top' ${./overlays/codex-patched.nix}
+                ${pkgs.ripgrep}/bin/rg -qF -- "touch -h -d '@1'" ${./overlays/codex-patched.nix}
+                if ${pkgs.ripgrep}/bin/rg -qF -- '--touch' ${./overlays/codex-patched.nix}; then
+                  echo "overlays/codex-patched.nix must not pass --touch to tar (destroys causal Cargo mtimes)" >&2
+                  exit 1
+                fi
                 ${pkgs.ripgrep}/bin/rg -qF -- '--no-renames --name-only -z' ${./.github/workflows/check.yml}
                 ${pkgs.ripgrep}/bin/rg -qF -- '--squash --delete-branch --match-head-commit' ${./scripts/auto-release-merge.nu}
                 ${pkgs.ripgrep}/bin/rg -qF -- '--force-with-lease=' ${./scripts/auto-release.nu}
