@@ -133,32 +133,13 @@ index dd17ce5431..db852cf0eb 100644
              | ResponseEvent::TurnModerationMetadata(_)
              | ResponseEvent::GuardianAssessment(_)
 diff --git a/codex-rs/core/src/session/mod.rs b/codex-rs/core/src/session/mod.rs
-index 6625378537..e949ca2911 100644
+index 6625378537..762f860d8a 100644
 --- a/codex-rs/core/src/session/mod.rs
 +++ b/codex-rs/core/src/session/mod.rs
-@@ -5544,6 +5544,55 @@ impl Session {
+@@ -5544,6 +5544,40 @@ impl Session {
          true
      }
  
-+    fn served_model_matches_requested(requested: &str, served: &str) -> bool {
-+        if served.eq_ignore_ascii_case(requested) {
-+            return true;
-+        }
-+        // Accept an exact `<requested>-YYYY-MM-DD` dated snapshot of the requested model.
-+        if served.len() == requested.len() + 11
-+            && served[..requested.len()].eq_ignore_ascii_case(requested)
-+        {
-+            let suffix = served[requested.len()..].as_bytes();
-+            return suffix[0] == b'-'
-+                && suffix[1..5].iter().all(u8::is_ascii_digit)
-+                && suffix[5] == b'-'
-+                && suffix[6..8].iter().all(u8::is_ascii_digit)
-+                && suffix[8] == b'-'
-+                && suffix[9..11].iter().all(u8::is_ascii_digit);
-+        }
-+        false
-+    }
-+
 +    /// Warns when the response body names a model other than the requested one.
 +    ///
 +    /// The server can substitute the model without sending an `OpenAI-Model` header, notably on
@@ -170,7 +151,10 @@ index 6625378537..e949ca2911 100644
 +        served_model: String,
 +    ) -> bool {
 +        let requested_model = &step_context.settings.model_info.slug;
-+        if Self::served_model_matches_requested(requested_model, &served_model) {
++        if codex_protocol::served_model::served_model_matches_requested(
++            requested_model,
++            &served_model,
++        ) {
 +            return false;
 +        }
 +
@@ -180,8 +164,9 @@ index 6625378537..e949ca2911 100644
 +        self.send_event(
 +            &step_context.turn,
 +            EventMsg::Warning(WarningEvent {
-+                message: format!(
-+                    "This turn was answered by {served_model}, not {requested_model}. The server substituted the model without a reroute notice."
++                message: codex_protocol::served_model::format_served_model_warning(
++                    requested_model,
++                    &served_model,
 +                ),
 +            }),
 +        )
@@ -376,6 +361,102 @@ index 9e28c9a483..8590994145 100644
              ResponseEvent::ModelVerifications(_) => "model_verifications".into(),
              ResponseEvent::TurnModerationMetadata(_) => "turn_moderation_metadata".into(),
              ResponseEvent::GuardianAssessment(_) => "guardian_assessment".into(),
+diff --git a/codex-rs/protocol/src/lib.rs b/codex-rs/protocol/src/lib.rs
+index f35c46ae1e..588b2b1f84 100644
+--- a/codex-rs/protocol/src/lib.rs
++++ b/codex-rs/protocol/src/lib.rs
+@@ -61,6 +61,7 @@ pub mod request_user_input;
+ pub mod review_format;
+ pub mod sandbox;
+ pub mod security_risk;
++pub mod served_model;
+ pub mod shell_environment;
+ pub mod turn_input;
+ pub mod user_input;
+diff --git a/codex-rs/protocol/src/served_model.rs b/codex-rs/protocol/src/served_model.rs
+new file mode 100644
+index 0000000000..a9ecab6a18
+--- /dev/null
++++ b/codex-rs/protocol/src/served_model.rs
+@@ -0,0 +1,78 @@
++const WARNING_PREFIX: &str = "This turn was answered by ";
++const WARNING_SEPARATOR: &str = ", not ";
++const WARNING_SUFFIX: &str = ". The server substituted the model without a reroute notice.";
++
++/// Match requested and served model slugs (ASCII case-insensitive), accepting
++/// an exact `<requested>-YYYY-MM-DD` dated snapshot of the same model.
++pub fn served_model_matches_requested(requested: &str, served: &str) -> bool {
++    let req = requested.trim();
++    let srv = served.trim();
++    if req.eq_ignore_ascii_case(srv) {
++        return true;
++    }
++    let req_bytes = req.as_bytes();
++    let srv_bytes = srv.as_bytes();
++    if srv_bytes.len() == req_bytes.len() + 11
++        && srv_bytes[..req_bytes.len()].eq_ignore_ascii_case(req_bytes)
++    {
++        let suffix = &srv_bytes[req_bytes.len()..];
++        return suffix[0] == b'-'
++            && suffix[1..5].iter().all(u8::is_ascii_digit)
++            && suffix[5] == b'-'
++            && suffix[6..8].iter().all(u8::is_ascii_digit)
++            && suffix[8] == b'-'
++            && suffix[9..11].iter().all(u8::is_ascii_digit);
++    }
++    false
++}
++
++/// Format the neutral warning emitted when a response body reports a different
++/// serving model than requested.
++pub fn format_served_model_warning(requested: &str, served: &str) -> String {
++    format!("{WARNING_PREFIX}{served}{WARNING_SEPARATOR}{requested}{WARNING_SUFFIX}")
++}
++
++/// Extract `(served, requested)` from a warning produced by
++/// [`format_served_model_warning`].
++pub fn parse_served_model_warning(message: &str) -> Option<(&str, &str)> {
++    let rest = message.strip_prefix(WARNING_PREFIX)?;
++    let rest = rest.strip_suffix(WARNING_SUFFIX)?;
++    let (served, requested) = rest.split_once(WARNING_SEPARATOR)?;
++    (!served.is_empty() && !requested.is_empty()).then_some((served, requested))
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn matches_exact_and_dated_snapshot_without_utf8_panics() {
++        assert!(served_model_matches_requested(
++            "gpt-6.3-astra",
++            "gpt-6.3-astra"
++        ));
++        assert!(served_model_matches_requested(
++            "gpt-6.3-astra",
++            "GPT-6.3-ASTRA"
++        ));
++        assert!(served_model_matches_requested(
++            "gpt-6.3-astra",
++            "gpt-6.3-astra-2026-12-15"
++        ));
++        assert!(!served_model_matches_requested(
++            "gpt-6.3-astra",
++            "gpt-5.6-luna"
++        ));
++        assert!(!served_model_matches_requested("a", "é1234567890"));
++    }
++
++    #[test]
++    fn warning_format_and_parse_round_trip() {
++        let message = format_served_model_warning("gpt-6.3-astra", "gpt-5.6-luna");
++        assert_eq!(
++            parse_served_model_warning(&message),
++            Some(("gpt-5.6-luna", "gpt-6.3-astra"))
++        );
++        assert_eq!(parse_served_model_warning("unrelated warning"), None);
++    }
++}
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
 index 33c9053441..823c9934c2 100644
 --- a/codex-rs/tui/src/chatwidget.rs
@@ -402,7 +483,7 @@ index 48255c6190..1ce7cc5653 100644
              current_goal_status_indicator: None,
              current_goal_status: None,
 diff --git a/codex-rs/tui/src/chatwidget/protocol.rs b/codex-rs/tui/src/chatwidget/protocol.rs
-index 640d9ffb0d..dad11c6a77 100644
+index 640d9ffb0d..42382bae04 100644
 --- a/codex-rs/tui/src/chatwidget/protocol.rs
 +++ b/codex-rs/tui/src/chatwidget/protocol.rs
 @@ -152,6 +152,9 @@ impl ChatWidget {
@@ -415,28 +496,43 @@ index 640d9ffb0d..dad11c6a77 100644
                  // Recovery can intercept the previous completion while this start is buffered.
                  // Finish that reply before the turn reset clears its item key.
                  if self.transcript.replayed_cloud_text.is_some()
-@@ -348,7 +351,9 @@ impl ChatWidget {
+@@ -348,7 +351,18 @@ impl ChatWidget {
              ServerNotification::SkillsChanged(_) => {
                  self.refresh_skills_for_current_cwd(/*force_reload*/ true);
              }
 -            ServerNotification::ModelRerouted(_) => {}
 +            ServerNotification::ModelRerouted(notification) => {
-+                self.record_served_model(notification.to_model);
++                let turn_matches = self
++                    .last_turn_id()
++                    .is_none_or(|active| active == notification.turn_id.as_str());
++                let model_matches = codex_protocol::served_model::served_model_matches_requested(
++                    self.current_model(),
++                    &notification.from_model,
++                );
++                if turn_matches && model_matches {
++                    self.record_served_model(notification.to_model);
++                }
 +            }
              ServerNotification::ModelVerification(notification) => {
                  self.on_app_server_model_verification(&notification.verifications)
              }
-@@ -369,6 +374,9 @@ impl ChatWidget {
+@@ -369,6 +383,15 @@ impl ChatWidget {
                  ]);
              }
              ServerNotification::Warning(notification) => {
-+                if let Some(served) = parse_served_model_warning(&notification.message) {
++                if let Some((served, requested)) =
++                    codex_protocol::served_model::parse_served_model_warning(&notification.message)
++                    && codex_protocol::served_model::served_model_matches_requested(
++                        self.current_model(),
++                        requested,
++                    )
++                {
 +                    self.record_served_model(served.to_string());
 +                }
                  if self.warning_display_state.startup_complete {
                      self.on_warning(notification.message);
                  } else if self
-@@ -888,6 +896,20 @@ impl ChatWidget {
+@@ -888,6 +911,13 @@ impl ChatWidget {
          }
          self.transcript.recording_finished_cloud_text = was_finished;
      }
@@ -447,13 +543,6 @@ index 640d9ffb0d..dad11c6a77 100644
 +        self.last_served_model = Some(served);
 +        self.refresh_status_surfaces();
 +    }
-+}
-+
-+fn parse_served_model_warning(message: &str) -> Option<&str> {
-+    let rest = message.strip_prefix("This turn was answered by ")?;
-+    let rest = rest.strip_suffix(". The server substituted the model without a reroute notice.")?;
-+    let (served, _requested) = rest.split_once(", not ")?;
-+    (!served.is_empty()).then_some(served)
  }
  
  /// Select the final reply that can be displayed when streaming events were missed.
@@ -482,10 +571,10 @@ index 4cfb4c5717..a9b2c4fcab 100644
              effort_level: self
                  .effective_reasoning_effort()
 diff --git a/codex-rs/tui/src/chatwidget/status_line_command_tests.rs b/codex-rs/tui/src/chatwidget/status_line_command_tests.rs
-index 53501e627e..9400303d27 100644
+index 53501e627e..43a62e2cac 100644
 --- a/codex-rs/tui/src/chatwidget/status_line_command_tests.rs
 +++ b/codex-rs/tui/src/chatwidget/status_line_command_tests.rs
-@@ -281,3 +281,90 @@ async fn startup_status_line_command_retries_after_terminal_initialization() {
+@@ -281,3 +281,125 @@ async fn startup_status_line_command_retries_after_terminal_initialization() {
          vec!["startup-custom".to_string()]
      );
  }
@@ -495,6 +584,7 @@ index 53501e627e..9400303d27 100644
 +    let (mut chat, _sender, _rx, _op_rx) = make_chatwidget_manual_with_sender().await;
 +    chat.thread_id = Some(ThreadId::new());
 +    chat.warning_display_state.startup_complete = true;
++    chat.set_model("gpt-6.3-astra");
 +
 +    assert_eq!(chat.status_line_command_input_v1().model.served_model, None);
 +
@@ -503,8 +593,10 @@ index 53501e627e..9400303d27 100644
 +        codex_app_server_protocol::ServerNotification::Warning(
 +            codex_app_server_protocol::WarningNotification {
 +                thread_id: thread_id_str.clone(),
-+                message: "This turn was answered by gpt-5.6-luna, not gpt-6.3-astra. The server substituted the model without a reroute notice."
-+                    .to_string(),
++                message: codex_protocol::served_model::format_served_model_warning(
++                    "gpt-6.3-astra",
++                    "gpt-5.6-luna",
++                ),
 +            },
 +        )
 +    };
@@ -551,16 +643,48 @@ index 53501e627e..9400303d27 100644
 +        Some("gpt-5.6-luna")
 +    );
 +
-+    // Switching models clears served_model.
++    // Switching models clears served_model, and late notifications for the prior model
++    // or a stale turn do not repopulate it.
 +    chat.set_model("gpt-6.2-sol");
 +    assert_eq!(chat.status_line_command_input_v1().model.served_model, None);
 +
-+    // Header/cyber ModelRerouted also populates served_model.
++    chat.handle_server_notification(sub_warning(), /*replay_kind*/ None);
++    assert_eq!(chat.status_line_command_input_v1().model.served_model, None);
++
 +    chat.handle_server_notification(
 +        codex_app_server_protocol::ServerNotification::ModelRerouted(
 +            codex_app_server_protocol::ModelReroutedNotification {
 +                thread_id: chat.thread_id.unwrap().to_string(),
-+                turn_id: "turn-3".to_string(),
++                turn_id: "turn-1".to_string(),
++                from_model: "gpt-6.2-sol".to_string(),
++                to_model: "gpt-5.6-luna".to_string(),
++                reason: codex_app_server_protocol::ModelRerouteReason::HighRiskCyberActivity,
++            },
++        ),
++        /*replay_kind*/ None,
++    );
++    assert_eq!(chat.status_line_command_input_v1().model.served_model, None);
++
++    chat.handle_server_notification(
++        codex_app_server_protocol::ServerNotification::ModelRerouted(
++            codex_app_server_protocol::ModelReroutedNotification {
++                thread_id: chat.thread_id.unwrap().to_string(),
++                turn_id: "turn-2".to_string(),
++                from_model: "gpt-6.3-astra".to_string(),
++                to_model: "gpt-5.6-luna".to_string(),
++                reason: codex_app_server_protocol::ModelRerouteReason::HighRiskCyberActivity,
++            },
++        ),
++        /*replay_kind*/ None,
++    );
++    assert_eq!(chat.status_line_command_input_v1().model.served_model, None);
++
++    // Header/cyber ModelRerouted matching the active turn and current model populates served_model.
++    chat.handle_server_notification(
++        codex_app_server_protocol::ServerNotification::ModelRerouted(
++            codex_app_server_protocol::ModelReroutedNotification {
++                thread_id: chat.thread_id.unwrap().to_string(),
++                turn_id: "turn-2".to_string(),
 +                from_model: "gpt-6.2-sol".to_string(),
 +                to_model: "gpt-5.6-luna".to_string(),
 +                reason: codex_app_server_protocol::ModelRerouteReason::HighRiskCyberActivity,
